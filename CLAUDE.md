@@ -147,6 +147,7 @@ Apply each one when we build that screen, not before.
   - "Lahore, Pakistan" is plain text without an arrow, because there is only one city.
   - Guests see a person icon and a greeting without a name.
   - Four categories (Desi, Fast Food, Continental, Coffee Shops) instead of five cuisines, with one icon style instead of emojis. They become two rows on small phones or with large text.
+  - No filter icon in the search bar, because nothing on Home is filtered. The filters are on Explore.
   - The banner shows our logo instead of a food photo, and has no small label or extra line.
   - New "Deals and discounts" section. "View all" opens a deals screen with the filters All, SB Special and Bank card discounts. It is hidden when no deal is active.
   - "Popular restaurants" instead of "Popular near you", because we do not use the phone's location. Cards also show the lowest menu price and a deal badge.

@@ -7,7 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../explore/explore_provider.dart';
 
 /// Looks like a search field, but it is a button: the real search is on
-/// Explore, so we do not need two search screens.
+/// Explore, so we do not need two search screens. The filters are there too.
 class HomeSearchBar extends ConsumerWidget {
   const HomeSearchBar({super.key});
 
@@ -29,10 +29,9 @@ class HomeSearchBar extends ConsumerWidget {
       child: InkWell(
         onTap: openSearch,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xs),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             children: [
-              const SizedBox(width: AppSpacing.sm),
               const Icon(Icons.search, color: AppColors.textMuted),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -42,16 +41,6 @@ class HomeSearchBar extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
                 ),
-              ),
-              IconButton.filledTonal(
-                tooltip: 'Open filters',
-                onPressed: () => context.go(AppRoutes.explore),
-                style: IconButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
-                ),
-                icon: const Icon(Icons.filter_list),
               ),
             ],
           ),

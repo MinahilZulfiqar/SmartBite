@@ -171,19 +171,12 @@ void main() {
     }
   });
 
-  testWidgets('Filter icon opens Explore without the keyboard', (tester) async {
-    await openHome(tester, [dera]);
-    await tap(tester, find.byTooltip('Open filters'));
-    expect(openTab(tester), 1);
-    expect(tester.testTextInput.isVisible, isFalse);
-  });
-
   testWidgets('A category opens Explore with only that category', (
     tester,
   ) async {
     await openHome(tester, [dera, cafe]);
     // An old search must not stay
-    await tap(tester, find.byTooltip('Open filters'));
+    await tap(tester, find.text('Explore'));
     await tester.enterText(find.byType(TextField), 'karahi');
     await tap(tester, find.text('Home'));
 
