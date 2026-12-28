@@ -48,13 +48,28 @@
 - Created a real account and tested it (done by Minahil).
 - Checked on a temporary local database that a user cannot change their own role: 106 general checks and 12 role checks passed. The first admin is set only in the Supabase SQL Editor.
 - Added "Design changes from the mockups" to `CLAUDE.md`.
+- Pushed the project to GitHub: https://github.com/MinahilZulfiqar/SmartBite. Removed the Claude co-author line from the old commits, so their IDs changed.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
 - "Too many tries" on password reset: Supabase's built-in email service sends only 2 emails per hour for the whole project, and only to people in the project team.
 
-**Still to do**
-- Run the admin SQL for my account in the Supabase SQL Editor.
+**Where we are**
+
+| Day | Part | Status |
+|---|---|---|
+| 1 | Setup, database, login, guest mode | Done, except setting the first admin |
+| 2 | Home, Explore, search, filters | Next, not started |
+
+**Next step**
+1. Run the admin SQL for my account in the Supabase SQL Editor (needed before Day 4).
+2. Start Day 2 with the Home screen: match the mockup, add the new logo, and fix the text sliding under the time and battery icons. Keep text at size 12 or larger, with names at 14 to 16.
+3. Then Explore with search, then filters in a bottom sheet.
+
+**Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
 - Choose the font.
-- Day 2: Home, Explore, search and filters.
+
+**Commit rule**
+- Do not add a `Co-Authored-By: Claude` line to commit messages, or a "Generated with Claude Code" line to pull requests. GitHub shows co-authors as contributors.
+- Check before pushing: `git log origin/main..HEAD --grep="Co-Authored-By"` should show nothing.
