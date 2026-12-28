@@ -1,30 +1,34 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
+import 'package:smartbite/core/theme/app_theme.dart';
 import 'package:smartbite/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('App opens with the SmartBite theme and categories', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SmartBiteApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('SmartBite'), findsOneWidget);
+    for (final category in [
+      'Desi',
+      'Fast Food',
+      'Continental',
+      'Coffee Shops',
+    ]) {
+      expect(find.text(category), findsOneWidget);
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    final context = tester.element(find.text('SmartBite'));
+    expect(Theme.of(context).colorScheme.primary, AppColors.primary);
+  });
+
+  testWidgets('Explore button shows a message', (tester) async {
+    await tester.pumpWidget(const SmartBiteApp());
+
+    await tester.tap(find.text('Explore restaurants'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Explore is coming soon'), findsOneWidget);
   });
 }

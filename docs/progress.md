@@ -8,7 +8,10 @@
 - Accepted the Android licences.
 - Added the Flutter and Dart extensions to VS Code.
 - Created the starter Flutter project for Android, plus web for quick checks in Chrome.
-- Started Git. Secret files and the FYP report are ignored.
+- Started Git and made the first commit. Secret files and the FYP report are ignored.
+- Created the project folders.
+- Made one theme file, `lib/core/theme/app_theme.dart`, with colours measured from the mockups, text styles, spacing, and a purple (user) and navy (admin) theme.
+- Replaced the counter demo with a simple SmartBite screen, and wrote two small tests.
 
 **Where things are on this laptop**
 
@@ -22,5 +25,5 @@
 **Still to do**
 - Connect the phone and run the app on it for the first time.
 - First Android build. It may download NDK 28.2, the version Flutter uses.
-- Set the Git name and email, then make the first commit.
-- Rest of Day 1: folders and theme, database, login, guest mode.
+- Add the real logo and choose the font.
+- Rest of Day 1: database, login, guest mode.
