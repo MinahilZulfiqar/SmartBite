@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException, Supabase;
 
 import 'core/constants/supabase_config.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/empty_state.dart';
+import 'data/repositories/auth_repository.dart';
 
 Future<void> main() async {
   // Needed because we do some work before the first screen shows.
@@ -25,13 +27,32 @@ Future<void> main() async {
   runApp(const ProviderScope(child: SmartBiteApp()));
 }
 
+/// Lets us show a message from outside a screen.
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 /// The root of the app. It connects the theme and the router.
 class SmartBiteApp extends ConsumerWidget {
   const SmartBiteApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // An email link can be too old or already used. Being offline can also give
+    // an error here, but that needs no message because Supabase tries again.
+    ref.listen(authEventsProvider, (previous, next) {
+      final error = next.error;
+      if (error is AuthException && error is! AuthRetryableFetchException) {
+        _messengerKey.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'That did not work. Please log in, or ask for a new email link.',
+            ),
+          ),
+        );
+      }
+    });
+
     return MaterialApp.router(
+      scaffoldMessengerKey: _messengerKey,
       title: 'SmartBite',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.user,

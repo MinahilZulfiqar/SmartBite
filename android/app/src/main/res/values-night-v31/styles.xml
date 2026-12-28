@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash screen for Android 12 and newer. Android allows one plain colour,
+         a logo in the middle and a small image at the bottom -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/brand_purple</item>
+        <item name="android:windowSplashScreenBackground">@color/brand_purple</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_name</item>
+    </style>
+</resources>

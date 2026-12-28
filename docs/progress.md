@@ -20,6 +20,8 @@
 - Added Supabase. The project URL and publishable key go in the private `.env` file, and `.env.example` shows what is needed. Tested in the browser with the real project.
 - Home shows the published restaurants through `RestaurantRepository`, with loading, empty and error states.
 - Run the app with `flutter run --dart-define-from-file=.env`, or press F5 in VS Code.
+- Built login, sign up, forgot password, new password, guest mode and log out. Profile shows the name and email, or a Log in button for guests. All account code goes through `AuthRepository`.
+- Checked with 18 tests that use a fake login, and as a guest in the browser. Not tested yet with a real account and real emails.
 
 **Problems we fixed**
 - Build error "Unable to establish loopback connection": Java failed with the temp folder on C:. Using `D:\develop\tmp` as the temp folder for the build fixed it.
@@ -37,6 +39,18 @@
 | Flutter packages | `D:\develop\pub-cache` |
 
 **Still to do**
-- Add the real logo and choose the font.
-- Set the first admin, after login is built.
-- Rest of Day 1: login, guest mode.
+- Choose the font.
+- In Supabase, Authentication > URL Configuration, add the redirect URL `com.smartbitelahore.smartbite://auth`. Without it, email links do not open the app.
+- Test sign up, login and password reset on the phone with a real account.
+- Set the first admin, after that account exists.
+
+## 29 December 2026 - Logo and splash
+
+**Done**
+- Made `logo.png` (S on a purple circle) and `logo_white.png` (white S, transparent) from `logo_white.jpeg`. The original JPEG files are kept, but are not packed into the app.
+- Added the app icon, and changed the name under it to SmartBite.
+- Added the native Android splash with no extra delay. Android 12 and newer allow only one plain colour, so the purple fade from the mockup shows only on Android 11 and older.
+- Put the logo on login, sign up and the password reset pages. Checked the splash, login, sign up and icon on the phone.
+
+**Problems we fixed**
+- Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.

@@ -1,22 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/theme/app_theme.dart';
 import 'package:smartbite/data/models/restaurant.dart';
-import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:smartbite/main.dart';
 
-/// Stands in for Supabase, so tests need no internet or keys.
-class FakeRestaurantRepository implements RestaurantRepository {
-  FakeRestaurantRepository(this.load);
-
-  Future<List<Restaurant>> Function() load;
-
-  @override
-  Future<List<Restaurant>> getPublishedRestaurants() => load();
-}
+import 'fakes.dart';
 
 const sample = Restaurant(
   id: '1',
@@ -24,15 +14,9 @@ const sample = Restaurant(
   area: 'Fort Road',
 );
 
-/// The app with a fake repository. By default it has no restaurants.
-Widget app([FakeRestaurantRepository? repository]) => ProviderScope(
-  overrides: [
-    restaurantRepositoryProvider.overrideWithValue(
-      repository ?? FakeRestaurantRepository(() async => []),
-    ),
-  ],
-  child: const SmartBiteApp(),
-);
+/// The app for a logged-in user. By default it has no restaurants.
+Widget app([FakeRestaurantRepository? repository]) =>
+    testApp(restaurants: repository);
 
 /// Finds a bottom tab by its label.
 Finder tab(String label) =>
@@ -69,7 +53,7 @@ void main() {
       'Explore': 'Search and filters will appear here.',
       'Compare': 'Compare restaurants',
       'AI Assistant': 'SmartBite AI',
-      'Profile': 'You are browsing as a guest',
+      'Profile': 'Ayesha Khan',
       'Home': 'What are you craving?',
     };
     for (final MapEntry(key: label, value: title) in titles.entries) {

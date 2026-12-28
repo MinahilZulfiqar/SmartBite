@@ -1,6 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
+import '../../data/repositories/auth_repository.dart';
+import '../../features/auth/forgot_password_screen.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/auth/new_password_screen.dart';
+import '../../features/auth/sign_up_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
 import '../../features/compare/compare_screen.dart';
 import '../../features/explore/explore_screen.dart';
@@ -15,14 +21,50 @@ class AppRoutes {
   static const compare = '/compare';
   static const assistant = '/assistant';
   static const profile = '/profile';
+  static const login = '/login';
+  static const signUp = '/sign-up';
+  static const forgotPassword = '/forgot-password';
+  static const newPassword = '/new-password';
 }
 
-/// The router is a Riverpod provider so that, later, it can watch the login
-/// state and send people to the right page.
+/// The router is a Riverpod provider so it can use the login state to send
+/// people to the right page.
 final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+
   final router = GoRouter(
-    initialLocation: AppRoutes.home,
+    // People who are already logged in go straight to Home.
+    initialLocation: auth.userId == null ? AppRoutes.login : AppRoutes.home,
+    // Runs before every page opens. Returning null means "carry on".
+    redirect: (context, state) {
+      const guestPages = [
+        AppRoutes.login,
+        AppRoutes.signUp,
+        AppRoutes.forgotPassword,
+      ];
+      final isLoggedIn = auth.userId != null;
+      final page = state.matchedLocation;
+      if (isLoggedIn && guestPages.contains(page)) return AppRoutes.home;
+      if (!isLoggedIn && page == AppRoutes.newPassword) return AppRoutes.login;
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signUp,
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.newPassword,
+        builder: (context, state) => const NewPasswordScreen(),
+      ),
       // Each branch is one bottom tab. "indexedStack" keeps every tab alive,
       // so a tab remembers its scroll position when you come back to it.
       // The order here must match the order of the tabs in MainShell.
@@ -73,6 +115,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+
+  final events = auth.events.listen(
+    (event) => event == AuthChangeEvent.passwordRecovery
+        // Someone opened the reset link from their email.
+        ? router.go(AppRoutes.newPassword)
+        // Runs the redirect above again, for example after a login.
+        : router.refresh(),
+    onError: (Object error) {}, // SmartBiteApp shows a message for these
+  );
+
+  ref.onDispose(() {
+    events.cancel();
+    router.dispose();
+  });
   return router;
 });
