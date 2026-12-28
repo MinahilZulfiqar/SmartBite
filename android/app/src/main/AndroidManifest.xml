@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the finished (release) app use the internet -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="smartbite"
         android:name="${applicationName}"

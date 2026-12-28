@@ -1,12 +1,15 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../data/repositories/restaurant_repository.dart';
 
-/// A simple first screen to check that the theme works.
-/// The real Home screen from the mockups is built on Day 2.
+/// A simple first Home screen with the categories and restaurant names.
+/// The full Home screen from the mockups is built on Day 2.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -49,6 +52,10 @@ class HomeScreen extends StatelessWidget {
                   onPressed: () => context.go(AppRoutes.explore),
                   child: const Text('Explore restaurants'),
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                Text('Restaurants in Lahore', style: text.titleLarge),
+                const SizedBox(height: AppSpacing.md),
+                const _RestaurantList(),
               ],
             ),
           ),
@@ -103,6 +110,61 @@ class _Header extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The published restaurants, or a loading, error or empty message.
+class _RestaurantList extends ConsumerWidget {
+  const _RestaurantList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final restaurants = ref.watch(publishedRestaurantsProvider);
+
+    return restaurants.when(
+      // Show the loading circle again after tapping "Try again"
+      skipLoadingOnRefresh: false,
+      loading: () => const Padding(
+        padding: EdgeInsets.all(AppSpacing.xl),
+        child: Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Loading restaurants',
+          ),
+        ),
+      ),
+      error: (error, stackTrace) => EmptyState(
+        icon: Icons.cloud_off,
+        title: 'Could not load restaurants',
+        message: 'Check your internet connection and try again.',
+        action: OutlinedButton(
+          onPressed: () => ref.invalidate(publishedRestaurantsProvider),
+          child: const Text('Try again'),
+        ),
+      ),
+      data: (list) => list.isEmpty
+          ? const EmptyState(
+              icon: Icons.storefront_outlined,
+              title: 'No restaurants yet',
+              message: 'Please check back soon.',
+            )
+          : Column(
+              children: [
+                for (final restaurant in list)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Card(
+                      child: ListTile(
+                        title: Text(
+                          restaurant.name,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        subtitle: Text(restaurant.area),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

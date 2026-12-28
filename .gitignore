@@ -58,3 +58,6 @@ app.*.map.json
 
 # Private FYP report
 /docs/report.pdf
+
+# Reports made by Gradle
+/android/build/
