@@ -1,0 +1,167 @@
+# SmartBite
+
+Flutter mobile app that helps people in Lahore decide where to eat. It puts restaurant menus, prices, deals, locations, reviews, and ordering and booking links in one place. Final Year Project, BSIT, University of the Punjab.
+
+## Working with me
+
+- I am Minahil, a UI/UX designer and frontend developer, building this alone. Use simple English.
+- We build first. I will study the code afterwards for my viva, so keep it simple and readable, with short comments that explain why.
+- Work on one small piece at a time. Say what you will do, do it, then tell me how to check it on my phone.
+- Run `flutter analyze` and fix errors before saying something is done.
+- If a decision changes the features, stack or database design, ask me first.
+- At the end of each day, add what we built to `docs/progress.md` and remind me to commit. Do not push without asking.
+
+## Stack (final, do not change without asking)
+
+| Part | Choice |
+|---|---|
+| App, including admin screens | Flutter (Dart), Riverpod, go_router |
+| Backend | Supabase: Auth, Storage, Edge Functions |
+| Database | Supabase PostgreSQL with PostGIS |
+| Security | Row Level Security |
+| Offline data | Drift (SQLite) |
+| OCR | google_mlkit_text_recognition (Android and iOS only) |
+| Main AI | Gemini Flash |
+| Backup AI | Groq, `openai/gpt-oss-20b` |
+| Maps | OpenStreetMap through flutter_map |
+| Release | Android first |
+
+Not used: Flask, custom JWT code, EasyOCR, OpenCV, DeepSeek, Google Maps. The FYP report still mentions some of these. This file wins over the report.
+
+Check current docs for package versions and AI model names instead of relying on memory.
+
+## Users
+
+- **Guest:** browse, search, filter, compare, budget suggestions, chatbot.
+- **Registered user:** guest features plus favourites, preferences and reviews.
+- **Admin:** manages everything from admin screens inside this app. There is no restaurant owner role.
+
+## Features
+
+### Must have
+1. Login, sign up, logout, password reset, guest mode
+2. Browse by category: Desi, Fast Food, Continental, Coffee Shops
+3. Search and filter by cuisine, area, price, rating and active deals
+4. Restaurant page: details, hours, phone, deals, full menu, price status
+5. Order Online and Book a Table links that open outside the app
+6. Admin: add, edit, delete and publish restaurants, menus, deals and links
+7. Compare two or more restaurants
+8. Budget suggestions from total budget and number of people
+9. AI chatbot
+10. Offline browsing
+
+### After that, in simple versions
+11. OCR menu scanning with admin review
+12. Map and "near me"
+13. Reviews and ratings
+14. Favourites and preferences
+
+### Only if there is time
+15. Dish search across restaurants (Dishes tab in Explore, cheapest first)
+16. Report a wrong price
+17. Roman Urdu in the chatbot
+
+### Out of scope
+In-app ordering, payments, delivery tracking, table booking inside the app, restaurant owner accounts, custom AI models, web dashboard.
+
+## Rules that matter
+
+**Links**
+- A restaurant can have several order links, such as its own site and a delivery app.
+- No booking link: show "Call to Book", which opens the dialler.
+- No link and no phone: hide the button.
+
+**Prices**
+- Prices are in PKR.
+- Each menu item has a portion (half, full, per kg, serves 2) and a price-verified date.
+- Status: Verified; Verification Due (checked more than 30 days ago); Unverified (never checked).
+- If a price changes without a new check, it becomes Unverified.
+
+**Chatbot**
+1. The AI turns the message into filters: cuisine, budget, people, area.
+2. Our own database query finds the matches.
+3. The AI writes a reply using only those results.
+- It must never invent restaurants, dishes or prices. If nothing matches, it says so.
+- If Gemini fails, use Groq. If both fail, send the user to normal search.
+- Never send names, emails or phone numbers to an AI service.
+
+**OCR**
+- Menu photo, then ML Kit text, then AI structuring, then an editable draft, then admin approval, then publish.
+- Nothing from OCR is published without admin review.
+
+**Offline**
+- Browsing screens read data through repository classes, never directly from Supabase in widgets. This lets us add Drift without rebuilding screens.
+- Works offline: search, filters, menus, compare, budget.
+- Needs internet: chatbot, map, links, login, reviews.
+- When offline, show a banner with the age of the data, and hide expired deals.
+
+**Maps**
+- Show the OpenStreetMap attribution, send a proper app user agent, and do not bulk-download tiles.
+
+## Database
+
+Tables: `profiles`, `restaurants`, `restaurant_links`, `menus`, `menu_items`, `deals`, `reviews`, `favorites`, `user_preferences`, `ocr_extractions`. Later, if built: `price_reports`.
+
+- `profiles.id` references `auth.users`. Do not store passwords or a second copy of the email.
+- Restaurants have a status: `draft` or `published`. Guests and users only see published ones.
+- Availability status saves its last-updated time automatically.
+- One review and one favourite per user per restaurant. Ratings are 1 to 5.
+- Deals need an end date on or after the start date.
+- Turn on Row Level Security for every table:
+  - everyone can read published restaurants and their menus, deals, links and reviews
+  - users can only read and change their own profile, favourites, preferences and reviews
+  - only admins can change restaurants, menus, deals, links and OCR records
+  - users must never be able to change their own role
+- Keep all SQL in `supabase/migrations/`.
+
+## Secrets
+
+- The app may contain only the Supabase URL and the publishable (anon) key.
+- Gemini and Groq keys live only in Supabase Edge Function secrets.
+- Never put the service_role or secret key, or the database password, in the app, in Git or in chat.
+- Keep `.env` files and `docs/report.pdf` in `.gitignore`.
+
+## Design
+
+- My mockups are in `docs/report.pdf`, pages 59 to 63. Match them: purple main colour, white cards, rounded corners, dark navy admin area.
+- Bottom navigation: Home, Explore, Compare, AI Assistant, Profile.
+- Put colours, text styles and spacing in one theme file.
+- Every data screen needs loading, empty, error and offline states.
+- The mockups show owner names and "pending approvals". Ignore owners. "Pending" means a draft restaurant.
+
+## Folder structure
+
+```
+lib/
+  core/          theme, router, constants, shared widgets
+  data/          models, repositories
+  features/      auth, home, explore, restaurant, compare,
+                 budget, chatbot, profile, admin
+supabase/
+  migrations/    SQL files
+  functions/     Edge Functions
+docs/            report.pdf, progress.md
+```
+
+## 7-day demo plan
+
+| Day | Build |
+|---|---|
+| 1 | Setup, database, login, guest mode |
+| 2 | Home, Explore, search, filters |
+| 3 | Restaurant page, full menu, links |
+| 4 | Admin: restaurants, menus, deals |
+| 5 | Compare and budget suggestions |
+| 6 | Chatbot |
+| 7 | Bug fixes, install on phone, demo practice |
+
+Demo data: 5 restaurants with about 15 dishes each. Clearly label sample data, and replace it with real, checked data before the final submission.
+
+If a day overruns, move the chatbot to week 2. Do not skip day 7.
+
+After the demo: offline, OCR, map, reviews, favourites, more restaurants, then proper testing.
+
+## Git
+
+- Repository: https://github.com/MinahilZulfiqar/SmartBite
+- Small commits with clear messages.
