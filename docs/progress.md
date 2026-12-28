@@ -47,6 +47,7 @@
 - Put the logo on login, sign up and the password reset pages. Checked the splash, login, sign up and icon on the phone.
 - Created a real account and tested it (done by Minahil).
 - Checked on a temporary local database that a user cannot change their own role: 106 general checks and 12 role checks passed. The first admin is set only in the Supabase SQL Editor.
+- Set my account as the first admin in Supabase (done by Minahil).
 - Added "Design changes from the mockups" to `CLAUDE.md`.
 - Pushed the project to GitHub: https://github.com/MinahilZulfiqar/SmartBite. Removed the Claude co-author line from the old commits, so their IDs changed.
 
@@ -58,13 +59,12 @@
 
 | Day | Part | Status |
 |---|---|---|
-| 1 | Setup, database, login, guest mode | Done, except setting the first admin |
+| 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Next, not started |
 
 **Next step**
-1. Run the admin SQL for my account in the Supabase SQL Editor (needed before Day 4).
-2. Start Day 2 with the Home screen: match the mockup, add the new logo, and fix the text sliding under the time and battery icons. Keep text at size 12 or larger, with names at 14 to 16.
-3. Then Explore with search, then filters in a bottom sheet.
+1. Start Day 2 with the Home screen: match the mockup, add the new logo, and fix the text sliding under the time and battery icons. Keep text at size 12 or larger, with names at 14 to 16.
+2. Then Explore with search, then filters in a bottom sheet.
 
 **Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
