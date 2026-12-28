@@ -1,0 +1,73 @@
+/// A group of dishes, for example "Main menu" or "Breakfast".
+class Menu {
+  const Menu({required this.id, required this.name, required this.items});
+
+  factory Menu.fromJson(Map<String, dynamic> json) => Menu(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    items: [
+      for (final item in json['menu_items'] as List)
+        MenuItem.fromJson(item as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+  final String name;
+  final List<MenuItem> items;
+}
+
+/// One dish in one portion. Half and full are two separate items.
+class MenuItem {
+  const MenuItem({
+    required this.id,
+    required this.name,
+    required this.portion,
+    required this.price,
+    this.description,
+    this.section,
+    this.priceVerifiedAt,
+    this.imageUrl,
+    this.isAvailable = true,
+  });
+
+  factory MenuItem.fromJson(Map<String, dynamic> json) {
+    final verifiedAt = json['price_verified_at'] as String?;
+    return MenuItem(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      section: json['section'] as String?,
+      portion: Portion.fromCode(json['portion'] as String),
+      price: json['price'] as int,
+      priceVerifiedAt: verifiedAt == null ? null : DateTime.parse(verifiedAt),
+      imageUrl: json['image_url'] as String?,
+      isAvailable: json['is_available'] as bool,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String? description;
+  final String? section; // heading inside the menu, for example "BBQ"
+  final Portion portion;
+  final int price; // whole rupees (PKR)
+  final DateTime? priceVerifiedAt; // empty = never checked
+  final String? imageUrl;
+  final bool isAvailable;
+}
+
+/// [code] is the value in the database, [label] is what the user sees.
+enum Portion {
+  half('half', 'Half'),
+  full('full', 'Full'),
+  perKg('per_kg', 'Per kg'),
+  serves2('serves_2', 'Serves 2');
+
+  const Portion(this.code, this.label);
+
+  static Portion fromCode(String code) =>
+      values.firstWhere((portion) => portion.code == code);
+
+  final String code;
+  final String label;
+}

@@ -11,6 +11,7 @@ import 'fakes.dart';
 const sample = Restaurant(
   id: '1',
   name: 'Lahori Dera (Sample)',
+  category: Category.desi,
   area: 'Fort Road',
 );
 
@@ -41,7 +42,7 @@ void main() {
       expect(find.text(category), findsOneWidget);
     }
 
-    final context = tester.element(find.text('SmartBite'));
+    final context = tester.element(find.text('What are you craving?'));
     expect(Theme.of(context).colorScheme.primary, AppColors.primary);
   });
 
@@ -50,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     const titles = {
-      'Explore': 'Search and filters will appear here.',
+      'Explore': 'Search restaurant, dish or area',
       'Compare': 'Compare restaurants',
       'AI Assistant': 'SmartBite AI',
       'Profile': 'Ayesha Khan',
@@ -61,18 +62,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(title), findsOneWidget, reason: '$label tab');
     }
-  });
-
-  testWidgets('Explore button on Home opens the Explore tab', (tester) async {
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-
-    final button = find.widgetWithText(FilledButton, 'Explore restaurants');
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Search and filters will appear here.'), findsOneWidget);
   });
 
   testWidgets('Home shows loading, then the restaurant names', (tester) async {
@@ -116,6 +105,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Could not load restaurants'), findsNothing);
     await scrollTo(tester, find.text(sample.name));
+  });
+
+  testWidgets('Explore finds a restaurant while typing', (tester) async {
+    await tester.pumpWidget(
+      app(FakeRestaurantRepository(() async => [sample])),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Explore'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'fort road');
+    await tester.pumpAndSettle();
+    expect(find.text(sample.name), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'sushi');
+    await tester.pumpAndSettle();
+    expect(find.text(sample.name), findsNothing);
+    expect(find.text('Nothing found'), findsOneWidget);
+  });
+
+  testWidgets('Pull to refresh loads new data, and keeps it if offline', (
+    tester,
+  ) async {
+    const newPlace = Restaurant(
+      id: '2',
+      name: 'New Place',
+      category: Category.fastFood,
+      area: 'Gulberg',
+    );
+    final repository = FakeRestaurantRepository(() async => [sample]);
+    await tester.pumpWidget(app(repository));
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Explore'));
+    await tester.pumpAndSettle();
+
+    Future<void> pullDown() async {
+      await tester.fling(find.text(sample.name), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    repository.load = () async => [sample, newPlace];
+    await pullDown();
+    expect(find.text(newPlace.name), findsOneWidget);
+
+    // Twice, because the second pull starts from a failed refresh
+    repository.load = () async => throw Exception('no internet');
+    for (var i = 0; i < 2; i++) {
+      await pullDown();
+      expect(find.text(newPlace.name), findsOneWidget);
+      expect(find.textContaining('Could not refresh'), findsOneWidget);
+    }
+  });
+
+  testWidgets('Home can also be pulled to refresh', (tester) async {
+    var loads = 0;
+    final repository = FakeRestaurantRepository(() async {
+      loads++;
+      return [sample];
+    });
+    await tester.pumpWidget(app(repository));
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.text('What are you craving?'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(loads, 2);
   });
 
   testWidgets('Missing Supabase values show a help message', (tester) async {

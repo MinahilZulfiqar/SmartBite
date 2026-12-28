@@ -98,7 +98,9 @@ class AppTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            fontSize: 11,
+            fontSize: 12,
+            // A little tighter, so "AI Assistant" fits on small phones
+            letterSpacing: -0.3,
             fontWeight: FontWeight.w600,
             color: _tabColor(states, mainColor),
           ),
@@ -126,6 +128,26 @@ class AppTheme {
           shape: buttonShape,
           textStyle: buttonText,
           side: BorderSide(color: mainColor),
+        ),
+      ),
+      // Category chips: purple with white text when selected
+      chipTheme: ChipThemeData(
+        color: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? mainColor
+              : AppColors.surface,
+        ),
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: AppColors.border),
+        shape: buttonShape,
+        labelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : AppColors.textDark,
+          ),
         ),
       ),
       // Small links, such as "See all"

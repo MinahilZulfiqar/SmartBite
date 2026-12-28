@@ -107,6 +107,8 @@ Tables: `profiles`, `restaurants`, `restaurant_links`, `menus`, `menu_items`, `d
 - Availability status saves its last-updated time automatically.
 - One review and one favourite per user per restaurant. Ratings are 1 to 5.
 - Deals need an end date on or after the start date.
+- Deals have a type: `restaurant` (normal), `sb_special` or `bank_card`. Bank card deals must have a bank name.
+- SB Special deals are discount codes that we ask restaurants for. People enter the code on the restaurant's website when they order. Every SB Special deal must have a `promo_code`, and everyone can see it, also guests.
 - Turn on Row Level Security for every table:
   - everyone can read published restaurants and their menus, deals, links and reviews
   - users can only read and change their own profile, favourites, preferences and reviews
@@ -139,6 +141,16 @@ Apply each one when we build that screen, not before.
 - Filters: open them in a bottom sheet instead of filling the top of the results page.
 - Text size: at least 12, and 14 to 16 for names and prices.
 - Price status: use three labels (Verified, Verification Due, Unverified), each with an icon and text, not colour alone.
+- Home (built):
+  - No notification bell, because the app has no notifications.
+  - "Lahore, Pakistan" is plain text without an arrow, because there is only one city.
+  - Guests see a person icon and a greeting without a name.
+  - Four categories (Desi, Fast Food, Continental, Coffee Shops) instead of five cuisines, with one icon style instead of emojis. They become two rows on small phones or with large text.
+  - The banner shows our logo instead of a food photo, and has no small label or extra line.
+  - New "Deals and discounts" section. "View all" opens a deals screen with the filters All, SB Special and Bank card discounts. It is hidden when no deal is active.
+  - "Popular restaurants" instead of "Popular near you", because we do not use the phone's location. Cards also show the lowest menu price and a deal badge.
+  - No ratings until a restaurant has reviews, and no heart until we build favourites.
+- Explore: chips under the search field show the selected category and "With deals".
 
 ## Folder structure
 

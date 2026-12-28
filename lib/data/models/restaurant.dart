@@ -1,16 +1,104 @@
-/// One row from the restaurants table. More fields are added when a screen
-/// needs them.
+import 'deal.dart';
+import 'menu.dart';
+import 'restaurant_link.dart';
+
+/// A restaurant with its menus, deals and links. Having everything in one
+/// object lets us search and compare on the phone, without asking Supabase.
 class Restaurant {
-  const Restaurant({required this.id, required this.name, required this.area});
+  const Restaurant({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.area,
+    this.cuisines = const [],
+    this.description,
+    this.address,
+    this.phone,
+    this.coverImageUrl,
+    this.isSample = false,
+    this.menus = const [],
+    this.deals = const [],
+    this.links = const [],
+  });
 
   /// Turns the data Supabase sends into a Restaurant.
   factory Restaurant.fromJson(Map<String, dynamic> json) => Restaurant(
     id: json['id'] as String,
     name: json['name'] as String,
+    category: Category.fromCode(json['category'] as String),
     area: json['area'] as String,
+    cuisines: (json['cuisines'] as List).cast<String>(),
+    description: json['description'] as String?,
+    address: json['address'] as String?,
+    phone: json['phone'] as String?,
+    coverImageUrl: json['cover_image_url'] as String?,
+    isSample: json['is_sample'] as bool,
+    menus: [
+      for (final menu in json['menus'] as List)
+        Menu.fromJson(menu as Map<String, dynamic>),
+    ],
+    deals: [
+      for (final deal in json['deals'] as List)
+        Deal.fromJson(deal as Map<String, dynamic>),
+    ],
+    links: [
+      for (final link in json['restaurant_links'] as List)
+        RestaurantLink.fromJson(link as Map<String, dynamic>),
+    ],
   );
 
   final String id;
   final String name;
-  final String area;
+  final Category category;
+  final String area; // for example "Gulberg"
+  final List<String> cuisines; // for example Mughlai, BBQ
+  final String? description;
+  final String? address;
+  final String? phone;
+  final String? coverImageUrl;
+  final bool isSample; // true = made-up demo data
+  final List<Menu> menus;
+
+  /// All deals, including expired ones. Screens should use [activeDeals].
+  final List<Deal> deals;
+  final List<RestaurantLink> links;
+
+  /// Every dish from every menu, in one list.
+  List<MenuItem> get allItems => [for (final menu in menus) ...menu.items];
+
+  List<Deal> activeDeals(DateTime now) =>
+      deals.where((deal) => deal.isActiveOn(now)).toList();
+
+  /// The cheapest available dish, for "From Rs. 350". Null without dishes.
+  int? get lowestPrice => _sortedPrices.firstOrNull;
+
+  /// The middle price when all available dishes are sorted by price. We do not
+  /// use the cheapest one, because a Rs 90 naan would make every place look
+  /// cheap. It is null when there are no dishes.
+  int? get typicalPrice {
+    final prices = _sortedPrices;
+    return prices.isEmpty ? null : prices[prices.length ~/ 2];
+  }
+
+  List<int> get _sortedPrices => [
+    for (final item in allItems)
+      if (item.isAvailable) item.price,
+  ]..sort();
+}
+
+/// The four browse categories. [code] is the value in the database, [label] is
+/// what the user sees.
+enum Category {
+  desi('desi', 'Desi'),
+  fastFood('fast_food', 'Fast Food'),
+  continental('continental', 'Continental'),
+  coffeeShop('coffee_shop', 'Coffee Shops');
+
+  const Category(this.code, this.label);
+
+  static Category fromCode(String code) =>
+      values.firstWhere((category) => category.code == code);
+
+  final String code;
+  final String label;
 }

@@ -50,6 +50,16 @@
 - Set my account as the first admin in Supabase (done by Minahil).
 - Added "Design changes from the mockups" to `CLAUDE.md`.
 - Pushed the project to GitHub: https://github.com/MinahilZulfiqar/SmartBite. Removed the Claude co-author line from the old commits, so their IDs changed.
+- Started Day 2. `RestaurantRepository` now loads all published restaurants with their menus, deals and links in one request.
+- Search and filters run on the phone (`lib/data/models/restaurant_filter.dart`): search text, category, cuisine, area, highest price and active deals. The price filter uses the middle dish price of a restaurant, because one cheap naan would make every place look cheap.
+- Explore has a working search box. Category and deals have chips; the other filters work in tests, but have no buttons yet.
+- Built the Home screen from the mockup: header, greeting, search bar, AI banner, categories, deals and discounts, and popular restaurants. Each part is a small widget in `lib/features/home/widgets/`.
+- Home opens Explore with the keyboard ready or a category selected. Explore got category chips and a "With deals" chip.
+- Added a deals screen (`lib/features/deals/deals_screen.dart`) that opens from "View all" on Home. Filters: All, SB Special (a discount code with a Copy button, for the restaurant's website) and Bank card discounts.
+- Added deal types and a bank name to the database: `supabase/migrations/20261229120000_add_deal_types.sql`. Also added two sample deals. Checked on a temporary local database. Run on Supabase.
+- Added discount codes: `supabase/migrations/20261229130000_add_promo_codes.sql`. Run on Supabase.
+- Added a placeholder restaurant page. The real one is built on Day 3.
+- Added pull to refresh on Home and Explore. If it fails, the old list stays and a message shows.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -60,15 +70,16 @@
 | Day | Part | Status |
 |---|---|---|
 | 1 | Setup, database, login, guest mode | Done |
-| 2 | Home, Explore, search, filters | Next, not started |
+| 2 | Home, Explore, search, filters | Home done. Explore has search and categories |
 
 **Next step**
-1. Start Day 2 with the Home screen: match the mockup, add the new logo, and fix the text sliding under the time and battery icons. Keep text at size 12 or larger, with names at 14 to 16.
-2. Then Explore with search, then filters in a bottom sheet.
+1. Finish the Explore design, with filters in a bottom sheet.
 
 **Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
 - Choose the font.
+- Ask restaurants for real SB Special discount codes.
+- When we build reviews: add the rating filter, and sort "Popular restaurants" by rating. For now it shows the first six by name.
 
 **Commit rule**
 - Do not add a `Co-Authored-By: Claude` line to commit messages, or a "Generated with Claude Code" line to pull requests. GitHub shows co-authors as contributors.

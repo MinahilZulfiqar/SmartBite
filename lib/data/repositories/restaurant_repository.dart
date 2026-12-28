@@ -12,14 +12,31 @@ class RestaurantRepository {
 
   final SupabaseClient _client;
 
+  // Tables in brackets are joined by Supabase, so one request brings everything.
+  static const _columns = '''
+    id, name, description, category, cuisines, area, address, phone,
+    cover_image_url, is_sample,
+    menus(id, name, menu_items(
+      id, name, description, section, portion, price, price_verified_at,
+      image_url, is_available
+    )),
+    deals(
+      id, title, description, discount_percent, deal_type, bank_name,
+      promo_code, starts_on, ends_on
+    ),
+    restaurant_links(link_type, label, url)
+  ''';
+
+  /// All published restaurants with their menus, deals and links.
   Future<List<Restaurant>> getPublishedRestaurants() async {
     final rows = await _client
         .from('restaurants')
-        .select('id, name, area')
+        .select(_columns)
         // Guests can only read published rows anyway, but admins can also read
         // drafts, so we still ask for published ones.
         .eq('status', 'published')
         .order('name', ascending: true) // A to Z; the default is Z to A
+        .order('sort_order', referencedTable: 'menus', ascending: true)
         .timeout(const Duration(seconds: 15));
     return rows.map(Restaurant.fromJson).toList();
   }
@@ -29,7 +46,8 @@ final restaurantRepositoryProvider = Provider(
   (ref) => RestaurantRepository(Supabase.instance.client),
 );
 
-/// Loads the published restaurants and remembers them for every screen.
+/// Loads the published restaurants once and remembers them for every screen.
+/// Search, filters, compare and budget all use this list.
 final publishedRestaurantsProvider = FutureProvider<List<Restaurant>>(
   (ref) async {
     try {

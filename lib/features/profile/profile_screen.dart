@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/user_avatar.dart';
 import '../../data/repositories/auth_repository.dart';
 
 /// Shows the account, or a Log in button for guests.
@@ -79,16 +80,7 @@ class _Account extends ConsumerWidget {
                 final name = profile?.fullName ?? '';
                 return Column(
                   children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: AppColors.primary,
-                      child: Text(
-                        _initials(name.isEmpty ? email : name),
-                        style: text.headlineMedium?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
+                    const UserAvatar(radius: 40),
                     const SizedBox(height: AppSpacing.md),
                     if (name.isNotEmpty)
                       Text(
@@ -123,11 +115,3 @@ class _Account extends ConsumerWidget {
     );
   }
 }
-
-/// "Ayesha Khan" becomes "AK".
-String _initials(String name) => name
-    .split(' ')
-    .where((word) => word.isNotEmpty)
-    .take(2)
-    .map((word) => word.characters.first.toUpperCase())
-    .join();

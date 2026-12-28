@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -12,6 +13,11 @@ import 'data/repositories/auth_repository.dart';
 Future<void> main() async {
   // Needed because we do some work before the first screen shows.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // No grey strip behind the time and battery icons
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+  );
 
   if (!SupabaseConfig.isReady) {
     runApp(const ConfigMissingApp());

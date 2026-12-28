@@ -9,9 +9,11 @@ import '../../features/auth/new_password_screen.dart';
 import '../../features/auth/sign_up_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
 import '../../features/compare/compare_screen.dart';
+import '../../features/deals/deals_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/restaurant/restaurant_screen.dart';
 import '../widgets/main_shell.dart';
 
 /// All page addresses in one place, so we never type them by hand.
@@ -21,10 +23,12 @@ class AppRoutes {
   static const compare = '/compare';
   static const assistant = '/assistant';
   static const profile = '/profile';
+  static const deals = '/deals';
   static const login = '/login';
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
   static const newPassword = '/new-password';
+  static String restaurant(String id) => '/restaurant/$id';
 }
 
 /// The router is a Riverpod provider so it can use the login state to send
@@ -64,6 +68,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.newPassword,
         builder: (context, state) => const NewPasswordScreen(),
+      ),
+      // These two are outside the tabs, so they open full screen with a back
+      // button.
+      GoRoute(
+        path: AppRoutes.deals,
+        builder: (context, state) => const DealsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.restaurant(':id'),
+        builder: (context, state) =>
+            RestaurantScreen(restaurantId: state.pathParameters['id']!),
       ),
       // Each branch is one bottom tab. "indexedStack" keeps every tab alive,
       // so a tab remembers its scroll position when you come back to it.
