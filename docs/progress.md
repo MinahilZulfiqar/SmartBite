@@ -15,6 +15,8 @@
 - Connected the phone with wireless debugging and ran SmartBite on it (Samsung Galaxy A23, Android 14).
 - Wrote the database SQL, `supabase/migrations/20261228160000_create_tables.sql`: 10 tables, checks, triggers, grants and Row Level Security. All checks passed on a temporary local database. Not run on Supabase yet.
 - Wrote made-up sample data, `supabase/seed.sql`: 5 restaurants, 75 menu rows, 11 links and 3 deals. It can be run again without duplicates. Not run on Supabase yet.
+- Added go_router and Riverpod, with five bottom tabs: Home, Explore, Compare, AI Assistant and Profile. All except Home are simple empty screens for now.
+- Added button, app bar and bottom tab styles to the theme, and white status bar icons on Home.
 
 **Problems we fixed**
 - Build error "Unable to establish loopback connection": Java failed with the temp folder on C:. Using `D:\develop\tmp` as the temp folder for the build fixed it.
@@ -31,6 +33,5 @@
 
 **Still to do**
 - Add the real logo and choose the font.
-- Make the status bar icons white on the purple header.
 - Create the Supabase project, run the SQL there and set the first admin.
 - Rest of Day 1: login, guest mode.

@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 
 /// A simple first screen to check that the theme works.
@@ -43,11 +46,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Explore is coming soon')),
-                    );
-                  },
+                  onPressed: () => context.go(AppRoutes.explore),
                   child: const Text('Explore restaurants'),
                 ),
               ],
@@ -67,36 +66,40 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.primaryDark, AppColors.primaryBright],
+    // White time and battery icons, because this header is dark
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.primaryDark, AppColors.primaryBright],
+          ),
+          borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(AppRadius.large),
+          ),
         ),
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(AppRadius.large),
-        ),
-      ),
-      child: SafeArea(
-        bottom: false, // only the top needs to avoid the phone's status bar
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            children: [
-              // Placeholder until we add the real logo image
-              const Icon(Icons.restaurant, size: 48, color: Colors.white),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'SmartBite',
-                style: text.headlineMedium?.copyWith(color: Colors.white),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Discover. Compare. Eat Smart.',
-                style: text.bodyMedium?.copyWith(color: Colors.white),
-              ),
-            ],
+        child: SafeArea(
+          bottom: false, // only the top needs to avoid the phone's status bar
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              children: [
+                // Placeholder until we add the real logo image
+                const Icon(Icons.restaurant, size: 48, color: Colors.white),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'SmartBite',
+                  style: text.headlineMedium?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Discover. Compare. Eat Smart.',
+                  style: text.bodyMedium?.copyWith(color: Colors.white),
+                ),
+              ],
+            ),
           ),
         ),
       ),

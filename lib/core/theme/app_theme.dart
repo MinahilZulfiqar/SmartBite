@@ -74,10 +74,36 @@ class AppTheme {
         onPrimary: Colors.white,
         surface: AppColors.surface,
         onSurface: AppColors.textDark,
+        // Soft purple buttons (FilledButton.tonal), such as "Compare"
+        secondaryContainer: AppColors.primaryLight,
+        onSecondaryContainer: AppColors.primary,
         error: AppColors.danger,
       ),
       scaffoldBackgroundColor: AppColors.background,
       textTheme: _textTheme,
+      appBarTheme: AppBarThemeData(
+        backgroundColor: AppColors.background,
+        scrolledUnderElevation: 0, // keeps the same colour while scrolling
+        centerTitle: false,
+        titleTextStyle: _textTheme.headlineMedium,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        height: 68,
+        // The mockups colour the icon and label, without a shape behind them.
+        indicatorColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(color: _tabColor(states, mainColor)),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: _tabColor(states, mainColor),
+          ),
+        ),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
@@ -102,6 +128,13 @@ class AppTheme {
           side: BorderSide(color: mainColor),
         ),
       ),
+      // Small links, such as "See all"
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: mainColor,
+          textStyle: buttonText,
+        ),
+      ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surface,
@@ -121,6 +154,10 @@ class AppTheme {
       ),
     );
   }
+
+  /// The open tab uses the main colour, the other tabs are grey.
+  static Color _tabColor(Set<WidgetState> states, Color mainColor) =>
+      states.contains(WidgetState.selected) ? mainColor : AppColors.textMuted;
 
   static const _textTheme = TextTheme(
     // Big screen titles, such as "Explore restaurants"
