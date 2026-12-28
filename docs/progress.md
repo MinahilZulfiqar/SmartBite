@@ -38,19 +38,23 @@
 | Gradle cache | `D:\develop\gradle-cache` |
 | Flutter packages | `D:\develop\pub-cache` |
 
-**Still to do**
-- Choose the font.
-- In Supabase, Authentication > URL Configuration, add the redirect URL `com.smartbitelahore.smartbite://auth`. Without it, email links do not open the app.
-- Test sign up, login and password reset on the phone with a real account.
-- Set the first admin, after that account exists.
-
-## 29 December 2026 - Logo and splash
+## 29 December 2026 - Logo, splash and account test
 
 **Done**
 - Made `logo.png` (S on a purple circle) and `logo_white.png` (white S, transparent) from `logo_white.jpeg`. The original JPEG files are kept, but are not packed into the app.
 - Added the app icon, and changed the name under it to SmartBite.
 - Added the native Android splash with no extra delay. Android 12 and newer allow only one plain colour, so the purple fade from the mockup shows only on Android 11 and older.
 - Put the logo on login, sign up and the password reset pages. Checked the splash, login, sign up and icon on the phone.
+- Created a real account and tested it (done by Minahil).
+- Checked on a temporary local database that a user cannot change their own role: 106 general checks and 12 role checks passed. The first admin is set only in the Supabase SQL Editor.
+- Added "Design changes from the mockups" to `CLAUDE.md`.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
+- "Too many tries" on password reset: Supabase's built-in email service sends only 2 emails per hour for the whole project, and only to people in the project team.
+
+**Still to do**
+- Run the admin SQL for my account in the Supabase SQL Editor.
+- Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
+- Choose the font.
+- Day 2: Home, Explore, search and filters.

@@ -129,6 +129,17 @@ Tables: `profiles`, `restaurants`, `restaurant_links`, `menus`, `menu_items`, `d
 - Every data screen needs loading, empty, error and offline states.
 - The mockups show owner names and "pending approvals". Ignore owners. "Pending" means a draft restaurant.
 
+## Design changes from the mockups
+
+Apply each one when we build that screen, not before.
+
+- Admin area: use bottom tabs or a menu button instead of the sidebar, which takes up too much of the phone's width.
+- Profile: show "Platform administration" only to admins.
+- Restaurant page: add an "Order Online" button next to "Book a Table".
+- Filters: open them in a bottom sheet instead of filling the top of the results page.
+- Text size: at least 12, and 14 to 16 for names and prices.
+- Price status: use three labels (Verified, Verification Due, Unverified), each with an icon and text, not colour alone.
+
 ## Folder structure
 
 ```
