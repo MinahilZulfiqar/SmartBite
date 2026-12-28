@@ -41,7 +41,7 @@ Check current docs for package versions and AI model names instead of relying on
 ### Must have
 1. Login, sign up, logout, password reset, guest mode
 2. Browse by category: Desi, Fast Food, Continental, Coffee Shops
-3. Search and filter by cuisine, area, price, rating and active deals
+3. Search and filter by cuisine, area, price, rating, active deals and open now
 4. Restaurant page: details, hours, phone, deals, full menu, price status
 5. Order Online and Book a Table links that open outside the app
 6. Admin: add, edit, delete and publish restaurants, menus, deals and links
@@ -74,6 +74,7 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 **Prices**
 - Prices are in PKR.
 - Each menu item has a portion (half, full, per kg, serves 2) and a price-verified date.
+- The price filter uses the middle dish price of a restaurant, called "Typical dish" in the app. The cheapest dish, such as a naan, would make every place look cheap.
 - Status: Verified; Verification Due (checked more than 30 days ago); Unverified (never checked).
 - If a price changes without a new check, it becomes Unverified.
 
@@ -150,7 +151,11 @@ Apply each one when we build that screen, not before.
   - New "Deals and discounts" section. "View all" opens a deals screen with the filters All, SB Special and Bank card discounts. It is hidden when no deal is active.
   - "Popular restaurants" instead of "Popular near you", because we do not use the phone's location. Cards also show the lowest menu price and a deal badge.
   - No ratings until a restaurant has reviews, and no heart until we build favourites.
-- Explore: chips under the search field show the selected category and "With deals".
+- Explore (built):
+  - The filter button is next to the search field, with the number of active choices. It opens a bottom sheet for price, cuisine and area.
+  - Chips: All, Open now, With deals and the four categories. No rating chip until we build reviews.
+  - Cards show "Open now" or "Closed now" and the typical dish price. The strip says "View menu" instead of "View verified menu", because not every price is verified.
+  - No map button until we build the map, and no "Sort: Recommended", because we have nothing real to sort by yet.
 
 ## Folder structure
 

@@ -106,6 +106,9 @@ int openTab(WidgetTester tester) =>
 bool chipSelected(WidgetTester tester, String label) =>
     tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label)).selected;
 
+bool filterSelected(WidgetTester tester, String label) =>
+    tester.widget<FilterChip>(find.widgetWithText(FilterChip, label)).selected;
+
 void main() {
   test('Greeting follows the time and the name', () {
     String at(int hour, [String name = '']) =>
@@ -185,12 +188,12 @@ void main() {
     await tap(tester, find.text('Home'));
 
     await tap(tester, find.text('Coffee Shops'));
-    expect(chipSelected(tester, 'Coffee Shops'), isTrue);
+    expect(filterSelected(tester, 'Coffee Shops'), isTrue);
     expect(find.text('Chai Cafe'), findsOneWidget);
     expect(find.text('Lahori Dera'), findsNothing);
     expect(find.text('karahi'), findsNothing);
 
-    await tap(tester, find.widgetWithText(ChoiceChip, 'All'));
+    await tap(tester, find.widgetWithText(FilterChip, 'All'));
     expect(find.text('Lahori Dera'), findsOneWidget);
   });
 
@@ -199,7 +202,7 @@ void main() {
     await tap(tester, find.text('Desi'));
     await tap(tester, find.text('Home'));
     await tap(tester, find.text('View all').last); // the first is for deals
-    expect(chipSelected(tester, 'All'), isTrue);
+    expect(filterSelected(tester, 'All'), isTrue);
     expect(find.text('Chai Cafe'), findsOneWidget);
   });
 

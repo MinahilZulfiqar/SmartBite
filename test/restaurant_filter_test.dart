@@ -11,6 +11,7 @@ Restaurant restaurant({
   required List<String> cuisines,
   required Map<String, int> dishes,
   String? dealEndsOn,
+  String status = 'open',
 }) => Restaurant.fromJson({
   'id': name,
   'name': name,
@@ -21,6 +22,12 @@ Restaurant restaurant({
   'address': null,
   'phone': null,
   'cover_image_url': null,
+  'opening_hours': {
+    // Saturday until 1 am, closed on Sunday
+    'mon': {'open': '12:00', 'close': '23:30'},
+    'sat': {'open': '12:00', 'close': '01:00'},
+  },
+  'availability_status': status,
   'is_sample': true,
   'menus': [
     {
@@ -108,8 +115,61 @@ void main() {
   });
 
   test('Price uses the middle dish price, not the cheapest', () {
-    expect(find(const RestaurantFilter(maxPrice: 1250)), ['Lahori Dera']);
-    expect(find(const RestaurantFilter(maxPrice: 1249)), isEmpty);
+    // Middle prices are 1250 and 1850, the cheapest dishes 90 and 550
+    expect(find(const RestaurantFilter(priceRange: PriceRange.over1000)), [
+      'Lahori Dera',
+      'The Olive Plate',
+    ]);
+    expect(
+      find(const RestaurantFilter(priceRange: PriceRange.under500)),
+      isEmpty,
+    );
+  });
+
+  test('Every price belongs to exactly one range', () {
+    for (final price in [1, 499, 500, 1000, 1001, 5000]) {
+      final matches = PriceRange.values.where((r) => r.contains(price));
+      expect(matches.length, 1, reason: '$price');
+    }
+    expect(PriceRange.from500To1000.contains(500), isTrue);
+    expect(PriceRange.from500To1000.contains(1000), isTrue);
+  });
+
+  test('Open now follows the hours, also after midnight', () {
+    bool? openAt(int day, int hour, [int minute = 0]) =>
+        dera.isOpenAt(DateTime(2027, 1, day, hour, minute));
+    // 4 January 2027 is a Monday, so 9 is a Saturday and 10 a Sunday
+    expect(openAt(4, 11, 59), isFalse);
+    expect(openAt(4, 12), isTrue);
+    expect(openAt(4, 23, 30), isFalse);
+    expect(openAt(9, 23, 59), isTrue);
+    expect(openAt(10, 0, 59), isTrue); // still open from Saturday
+    expect(openAt(10, 1), isFalse);
+    expect(openAt(10, 14), isFalse); // closed on Sunday
+    expect(openAt(9, 0, 30), isFalse); // Friday has no hours
+  });
+
+  test('A temporarily closed or unknown place is not open', () {
+    final closed = restaurant(
+      name: 'Closed',
+      category: 'desi',
+      area: 'Gulberg',
+      cuisines: [],
+      dishes: {},
+      status: 'temporarily_closed',
+    );
+    const unknown = Restaurant(
+      id: 'u',
+      name: 'Unknown',
+      category: Category.desi,
+      area: 'Gulberg',
+    );
+    final monday = DateTime(2027, 1, 4, 13);
+    expect(closed.isOpenAt(monday), isFalse);
+    expect(unknown.isOpenAt(monday), isNull);
+    final open = const RestaurantFilter(onlyOpen: true)
+        .apply([dera, closed, unknown], monday);
+    expect(open.map((r) => r.name), ['Lahori Dera']);
   });
 
   test('Only active deals count, and the last day is included', () {
@@ -123,7 +183,7 @@ void main() {
 
   test('New search text keeps the other filters', () {
     const filter = RestaurantFilter(areas: {'Gulberg'}, onlyWithDeals: true);
-    final changed = filter.withQuery('steak');
+    final changed = filter.copyWith(query: 'steak');
     expect(changed.areas, {'Gulberg'});
     expect(changed.onlyWithDeals, isTrue);
   });

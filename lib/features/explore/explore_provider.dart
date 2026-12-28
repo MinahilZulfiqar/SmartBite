@@ -10,19 +10,30 @@ class ExploreFilterNotifier extends Notifier<RestaurantFilter> {
   @override
   RestaurantFilter build() => const RestaurantFilter();
 
-  void search(String query) => state = state.withQuery(query);
+  void search(String query) => state = state.copyWith(query: query);
 
-  /// Null means "All". The search text stays.
-  void selectCategory(Category? category) =>
-      state = state.withCategories({?category});
+  /// One category at a time. Tapping the selected one turns it off.
+  void toggleCategory(Category category) => state = state.copyWith(
+    categories: state.categories.contains(category) ? {} : {category},
+  );
 
-  void setDealsOnly(bool dealsOnly) => state = state.withDealsOnly(dealsOnly);
+  void setOpenOnly(bool openOnly) => state = state.copyWith(onlyOpen: openOnly);
+
+  void setDealsOnly(bool dealsOnly) =>
+      state = state.copyWith(onlyWithDeals: dealsOnly);
+
+  /// The choices from the filter sheet.
+  void use(RestaurantFilter filter) => state = filter;
+
+  /// Turns every filter off, but keeps the search text.
+  void clearFilters() => state = RestaurantFilter(query: state.query);
+
+  /// Turns everything off, also the search text.
+  void clear() => state = const RestaurantFilter();
 
   /// From Home: starts fresh, so an old search does not hide restaurants.
   void showOnly(Category category) =>
       state = RestaurantFilter(categories: {category});
-
-  void clear() => state = const RestaurantFilter();
 }
 
 final exploreFilterProvider =

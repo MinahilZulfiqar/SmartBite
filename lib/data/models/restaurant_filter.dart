@@ -10,44 +10,59 @@ class RestaurantFilter {
     this.categories = const {},
     this.cuisines = const {},
     this.areas = const {},
-    this.maxPrice,
+    this.priceRange,
     this.onlyWithDeals = false,
+    this.onlyOpen = false,
   });
 
   final String query;
   final Set<Category> categories;
   final Set<String> cuisines;
   final Set<String> areas;
-  final int? maxPrice; // compared with the restaurant's typical dish price
+  final PriceRange? priceRange;
   final bool onlyWithDeals;
+  final bool onlyOpen;
 
-  /// Same filters, new search text.
-  RestaurantFilter withQuery(String newQuery) => _copy(query: newQuery);
+  /// How many choices are made in the filter sheet, for the number on its
+  /// button.
+  int get sheetCount =>
+      cuisines.length + areas.length + (priceRange == null ? 0 : 1);
 
-  /// Same search text and filters, new categories.
-  RestaurantFilter withCategories(Set<Category> newCategories) =>
-      _copy(categories: newCategories);
+  /// True when anything except the search text is active.
+  bool get hasFilters =>
+      sheetCount > 0 || categories.isNotEmpty || onlyWithDeals || onlyOpen;
 
-  /// Same search text and filters, deals only on or off.
-  RestaurantFilter withDealsOnly(bool dealsOnly) =>
-      _copy(onlyWithDeals: dealsOnly);
-
-  /// Changes only the values that are given.
-  RestaurantFilter _copy({
+  /// A copy where only the given values change.
+  RestaurantFilter copyWith({
     String? query,
     Set<Category>? categories,
+    Set<String>? cuisines,
+    Set<String>? areas,
     bool? onlyWithDeals,
+    bool? onlyOpen,
   }) => RestaurantFilter(
     query: query ?? this.query,
     categories: categories ?? this.categories,
+    cuisines: cuisines ?? this.cuisines,
+    areas: areas ?? this.areas,
+    priceRange: priceRange,
+    onlyWithDeals: onlyWithDeals ?? this.onlyWithDeals,
+    onlyOpen: onlyOpen ?? this.onlyOpen,
+  );
+
+  /// Separate from copyWith, because here null has a meaning: "Any price".
+  RestaurantFilter withPriceRange(PriceRange? newRange) => RestaurantFilter(
+    query: query,
+    categories: categories,
     cuisines: cuisines,
     areas: areas,
-    maxPrice: maxPrice,
-    onlyWithDeals: onlyWithDeals ?? this.onlyWithDeals,
+    priceRange: newRange,
+    onlyWithDeals: onlyWithDeals,
+    onlyOpen: onlyOpen,
   );
 
   /// The restaurants that match everything. [now] decides which deals are
-  /// active.
+  /// active and which places are open.
   List<Restaurant> apply(List<Restaurant> restaurants, DateTime now) =>
       restaurants.where((restaurant) => _matches(restaurant, now)).toList();
 
@@ -60,11 +75,13 @@ class RestaurantFilter {
     if (cuisines.isNotEmpty && !restaurant.cuisines.any(cuisines.contains)) {
       return false;
     }
-    if (maxPrice != null) {
+    if (priceRange != null) {
       final price = restaurant.typicalPrice;
-      if (price == null || price > maxPrice!) return false;
+      if (price == null || !priceRange!.contains(price)) return false;
     }
     if (onlyWithDeals && restaurant.activeDeals(now).isEmpty) return false;
+    // Unknown hours do not count as open
+    if (onlyOpen && restaurant.isOpenAt(now) != true) return false;
     return _matchesQuery(restaurant);
   }
 
@@ -83,4 +100,22 @@ class RestaurantFilter {
     ].join(' ').toLowerCase();
     return words.every(searchable.contains);
   }
+}
+
+/// The price choices in the filter sheet. They are compared with the typical
+/// (middle) dish price of a restaurant.
+enum PriceRange {
+  under500('Under Rs. 500'),
+  from500To1000('Rs. 500–1,000'),
+  over1000('Rs. 1,000+');
+
+  const PriceRange(this.label);
+
+  final String label;
+
+  bool contains(int price) => switch (this) {
+    PriceRange.under500 => price < 500,
+    PriceRange.from500To1000 => price >= 500 && price <= 1000,
+    PriceRange.over1000 => price > 1000,
+  };
 }

@@ -7,61 +7,34 @@ import '../../core/widgets/pull_to_refresh.dart';
 import '../../core/widgets/restaurant_card.dart';
 import '../../core/widgets/restaurants_loader.dart';
 import '../../data/models/restaurant.dart';
+import '../../data/repositories/restaurant_repository.dart';
 import 'explore_provider.dart';
+import 'widgets/explore_search_field.dart';
+import 'widgets/filter_chips.dart';
+import 'widgets/filter_sheet.dart';
 
-/// Search restaurants. The filter sheet and final design come next.
-class ExploreScreen extends ConsumerStatefulWidget {
+/// Search and filter all restaurants.
+class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
   @override
-  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
-}
-
-class _ExploreScreenState extends ConsumerState<ExploreScreen> {
-  // Starts with the saved text, in case Home changed it before this opened
-  late final _searchText = TextEditingController(
-    text: ref.read(exploreFilterProvider).query,
-  );
-
-  @override
-  void dispose() {
-    _searchText.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final filter = ref.watch(exploreFilterProvider);
-    final searchFocus = ref.watch(exploreSearchFocusProvider);
-
-    // When Home clears the search, clear the text in the field too
-    ref.listen(exploreFilterProvider, (previous, next) {
-      if (next.query != _searchText.text) _searchText.text = next.query;
-    });
-
     return Scaffold(
       appBar: AppBar(title: const Text('Explore restaurants')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: TextField(
-              controller: _searchText,
-              focusNode: searchFocus,
-              // Runs on every letter. This is fast, because the data is
-              // already on the phone.
-              onChanged: ref.read(exploreFilterProvider.notifier).search,
-              // Closes the keyboard, also when another tab is tapped
-              onTapOutside: (_) => searchFocus.unfocus(),
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Search restaurant, dish or area',
-                prefixIcon: Icon(Icons.search),
-              ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(child: ExploreSearchField()),
+                _FilterButton(),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const _FilterChips(),
+          const FilterChips(),
           Expanded(
             child: PullToRefresh(
               child: ListView(
@@ -69,24 +42,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   RestaurantsLoader(
-                    builder: (restaurants) {
-                      final results = filter.apply(restaurants, DateTime.now());
-                      if (results.isEmpty) {
-                        return const EmptyState(
-                          icon: Icons.search_off,
-                          title: 'Nothing found',
-                          message:
-                              'Try another search, or change the filters '
-                              'above.',
-                        );
-                      }
-                      return Column(
-                        children: [
-                          for (final restaurant in results)
-                            RestaurantCard(restaurant: restaurant),
-                        ],
-                      );
-                    },
+                    builder: (restaurants) =>
+                        _Results(restaurants: restaurants),
                   ),
                 ],
               ),
@@ -98,40 +55,83 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 }
 
-/// "All", the four categories and "With deals". Shows what is selected.
-class _FilterChips extends ConsumerWidget {
-  const _FilterChips();
+/// Opens the filter sheet and shows how many choices are active in it.
+class _FilterButton extends ConsumerWidget {
+  const _FilterButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(exploreFilterProvider);
-    final selected = filter.categories;
+    final restaurants = ref.watch(publishedRestaurantsProvider).value ?? [];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: Row(
-        spacing: AppSpacing.sm,
-        children: [
-          // null stands for "All"
-          for (final Category? category in [null, ...Category.values])
-            ChoiceChip(
-              label: Text(category?.label ?? 'All'),
-              selected: category == null
-                  ? selected.isEmpty
-                  : selected.contains(category),
-              onSelected: (_) => ref
-                  .read(exploreFilterProvider.notifier)
-                  .selectCategory(category),
-            ),
-          // Separate from the categories, so "Desi" with deals also works
-          FilterChip(
-            label: const Text('With deals'),
-            selected: filter.onlyWithDeals,
-            onSelected: ref.read(exploreFilterProvider.notifier).setDealsOnly,
+    Future<void> openSheet() async {
+      final newFilter = await showFilterSheet(
+        context,
+        filter: filter,
+        restaurants: restaurants,
+      );
+      if (newFilter != null && context.mounted) {
+        ref.read(exploreFilterProvider.notifier).use(newFilter);
+      }
+    }
+
+    return Badge.count(
+      count: filter.sheetCount,
+      isLabelVisible: filter.sheetCount > 0,
+      child: IconButton.filledTonal(
+        tooltip: 'Filters',
+        // The choices come from the restaurants, so wait until they are loaded
+        onPressed: restaurants.isEmpty ? null : openSheet,
+        style: IconButton.styleFrom(
+          minimumSize: const Size(52, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.small),
           ),
-        ],
+        ),
+        icon: const Icon(Icons.filter_list),
       ),
+    );
+  }
+}
+
+/// The number of matches and their cards.
+class _Results extends ConsumerWidget {
+  const _Results({required this.restaurants});
+
+  final List<Restaurant> restaurants;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final results = ref
+        .watch(exploreFilterProvider)
+        .apply(restaurants, DateTime.now());
+
+    if (results.isEmpty) {
+      return EmptyState(
+        icon: Icons.search_off,
+        title: 'Nothing found',
+        message: 'Try another search, or remove some filters.',
+        action: OutlinedButton(
+          onPressed: ref.read(exploreFilterProvider.notifier).clear,
+          child: const Text('Clear search and filters'),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+      children: [
+        Text(
+          results.length == 1
+              ? '1 restaurant in Lahore'
+              : '${results.length} restaurants in Lahore',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        for (final restaurant in results)
+          RestaurantCard(restaurant: restaurant),
+      ],
     );
   }
 }

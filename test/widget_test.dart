@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     const titles = {
-      'Explore': 'Search restaurant, dish or area',
+      'Explore': 'Restaurant, cuisine or dish',
       'Compare': 'Compare restaurants',
       'AI Assistant': 'SmartBite AI',
       'Profile': 'Ayesha Khan',

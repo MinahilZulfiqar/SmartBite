@@ -51,13 +51,15 @@
 - Added "Design changes from the mockups" to `CLAUDE.md`.
 - Pushed the project to GitHub: https://github.com/MinahilZulfiqar/SmartBite. Removed the Claude co-author line from the old commits, so their IDs changed.
 - Started Day 2. `RestaurantRepository` now loads all published restaurants with their menus, deals and links in one request.
-- Search and filters run on the phone (`lib/data/models/restaurant_filter.dart`): search text, category, cuisine, area, highest price and active deals. The price filter uses the middle dish price of a restaurant, because one cheap naan would make every place look cheap.
-- Explore has a working search box. Category and deals have chips; the other filters work in tests, but have no buttons yet.
+- Search and filters run on the phone (`lib/data/models/restaurant_filter.dart`): search text, category, cuisine, area, price range, open now and active deals. The price filter uses the middle dish price of a restaurant, because one cheap naan would make every place look cheap.
+- Explore has a working search box.
 - Built the Home screen from the mockup: header, greeting, search bar, AI banner, categories, deals and discounts, and popular restaurants. Each part is a small widget in `lib/features/home/widgets/`.
-- Home opens Explore with the keyboard ready or a category selected. Explore got category chips and a "With deals" chip.
+- Home opens Explore with the keyboard ready or a category selected.
 - Added a deals screen (`lib/features/deals/deals_screen.dart`) that opens from "View all" on Home. Filters: All, SB Special (a discount code with a Copy button, for the restaurant's website) and Bank card discounts.
 - Added deal types and a bank name to the database: `supabase/migrations/20261229120000_add_deal_types.sql`. Also added two sample deals. Checked on a temporary local database. Run on Supabase.
 - Added discount codes: `supabase/migrations/20261229130000_add_promo_codes.sql`. Run on Supabase.
+- Finished the Explore design: restaurant cards, number of results, quick chips (All, Open now, With deals and categories) and a filter sheet for price, cuisine and area.
+- "Open now" uses the opening hours and the phone's time, also for places that close after midnight. The logic is in `lib/data/models/opening_hours.dart`.
 - Added a placeholder restaurant page. The real one is built on Day 3.
 - Added pull to refresh on Home and Explore. If it fails, the old list stays and a message shows.
 
@@ -70,10 +72,10 @@
 | Day | Part | Status |
 |---|---|---|
 | 1 | Setup, database, login, guest mode | Done |
-| 2 | Home, Explore, search, filters | Home done. Explore has search and categories |
+| 2 | Home, Explore, search, filters | Done |
 
 **Next step**
-1. Finish the Explore design, with filters in a bottom sheet.
+1. Start Day 3 with the restaurant page: details, hours, deals, full menu, price status and the order and booking links.
 
 **Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.

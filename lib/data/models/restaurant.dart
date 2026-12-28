@@ -1,5 +1,6 @@
 import 'deal.dart';
 import 'menu.dart';
+import 'opening_hours.dart';
 import 'restaurant_link.dart';
 
 /// A restaurant with its menus, deals and links. Having everything in one
@@ -15,6 +16,8 @@ class Restaurant {
     this.address,
     this.phone,
     this.coverImageUrl,
+    this.openingHours = const OpeningHours({}),
+    this.isClosedForNow = false,
     this.isSample = false,
     this.menus = const [],
     this.deals = const [],
@@ -32,6 +35,10 @@ class Restaurant {
     address: json['address'] as String?,
     phone: json['phone'] as String?,
     coverImageUrl: json['cover_image_url'] as String?,
+    openingHours: OpeningHours.fromJson(
+      json['opening_hours'] as Map<String, dynamic>,
+    ),
+    isClosedForNow: json['availability_status'] != 'open',
     isSample: json['is_sample'] as bool,
     menus: [
       for (final menu in json['menus'] as List)
@@ -56,6 +63,10 @@ class Restaurant {
   final String? address;
   final String? phone;
   final String? coverImageUrl;
+  final OpeningHours openingHours;
+
+  /// Closed for some time or for good, whatever the opening hours say.
+  final bool isClosedForNow;
   final bool isSample; // true = made-up demo data
   final List<Menu> menus;
 
@@ -65,6 +76,12 @@ class Restaurant {
 
   /// Every dish from every menu, in one list.
   List<MenuItem> get allItems => [for (final menu in menus) ...menu.items];
+
+  /// Null when we do not know the opening hours.
+  bool? isOpenAt(DateTime now) {
+    if (isClosedForNow) return false;
+    return openingHours.isUnknown ? null : openingHours.isOpenAt(now);
+  }
 
   List<Deal> activeDeals(DateTime now) =>
       deals.where((deal) => deal.isActiveOn(now)).toList();

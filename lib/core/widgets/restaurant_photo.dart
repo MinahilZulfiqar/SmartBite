@@ -7,14 +7,10 @@ import 'category_icon.dart';
 /// The cover photo. Without a photo, while it loads, or if it cannot load, we
 /// show a light purple box with the category icon.
 class RestaurantPhoto extends StatelessWidget {
-  const RestaurantPhoto({
-    super.key,
-    required this.restaurant,
-    required this.height,
-  });
+  const RestaurantPhoto({super.key, required this.restaurant, this.height});
 
   final Restaurant restaurant;
-  final double height;
+  final double? height; // empty = fill the space it gets
 
   @override
   Widget build(BuildContext context) {

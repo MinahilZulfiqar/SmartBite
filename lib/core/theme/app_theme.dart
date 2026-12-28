@@ -130,7 +130,10 @@ class AppTheme {
           side: BorderSide(color: mainColor),
         ),
       ),
-      // Category chips: purple with white text when selected
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+      ),
+      // Filter chips: purple with white text when selected
       chipTheme: ChipThemeData(
         color: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
