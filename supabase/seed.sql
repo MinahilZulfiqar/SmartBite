@@ -84,6 +84,7 @@ values
   ('a0000000-0000-4000-8000-000000000002', 'order', 'Delivery app', 'https://example.com/delivery/burger-adda'),
   ('a0000000-0000-4000-8000-000000000003', 'order', 'Restaurant website', 'https://example.com/olive-plate/order'),
   ('a0000000-0000-4000-8000-000000000003', 'booking', 'Book a table', 'https://example.com/olive-plate/book'),
+  ('a0000000-0000-4000-8000-000000000004', 'order', 'Restaurant website', 'https://example.com/chai-and-bean/order'),
   ('a0000000-0000-4000-8000-000000000004', 'order', 'Delivery app', 'https://example.com/delivery/chai-and-bean'),
   ('a0000000-0000-4000-8000-000000000004', 'booking', 'Book a table', 'https://example.com/chai-and-bean/book'),
   ('a0000000-0000-4000-8000-000000000005', 'order', 'Delivery app', 'https://example.com/delivery/nashta-ghar'),
@@ -217,27 +218,38 @@ on conflict (id) do update set
 
 
 -- ============================================================
--- Deals: 2 active, 1 expired
+-- Deals: 4 active (2 normal, 1 SB special, 1 bank card), 1 expired
 -- ============================================================
 -- Dates are counted from today, so this stays true each time the file runs.
 
 insert into public.deals (
-  id, restaurant_id, title, description, discount_percent, starts_on, ends_on
+  id, restaurant_id, title, description, discount_percent, deal_type,
+  bank_name, promo_code, starts_on, ends_on
 )
 values
   ('d0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001',
    'Weekday Dinner Deal', 'Sample deal. Monday to Thursday, dine-in only.',
-   20, current_date - 7, current_date + 60),
+   20, 'restaurant', null, null, current_date - 7, current_date + 60),
   ('d0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002',
    'Buy 1 Get 1 Zinger', 'Sample deal. One free Zinger Burger with each one you buy.',
-   null, current_date - 3, current_date + 30),
+   null, 'restaurant', null, null, current_date - 3, current_date + 30),
   ('d0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003',
    'Pasta Week', 'Sample deal, already expired. Used to test that the app hides it.',
-   25, current_date - 40, current_date - 10)
+   25, 'restaurant', null, null, current_date - 40, current_date - 10),
+  ('d0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000004',
+   'Free Brownie with Coffee', 'Sample deal. One free Chocolate Brownie with any two coffees, online orders only.',
+   null, 'sb_special', null, 'SAMPLE-BROWNIE', current_date - 5, current_date + 45),
+  -- "Sample Bank" is made up, so we never show a false offer from a real bank
+  ('d0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000003',
+   'Weekend Card Discount', 'Sample deal. Saturday and Sunday, dine-in only.',
+   15, 'bank_card', 'Sample Bank', null, current_date - 5, current_date + 50)
 on conflict (id) do update set
   restaurant_id = excluded.restaurant_id,
   title = excluded.title,
   description = excluded.description,
   discount_percent = excluded.discount_percent,
+  deal_type = excluded.deal_type,
+  bank_name = excluded.bank_name,
+  promo_code = excluded.promo_code,
   starts_on = excluded.starts_on,
   ends_on = excluded.ends_on;
