@@ -127,7 +127,7 @@ class _MenuState extends State<_Menu> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.md,
         children: [
-          PriceStatusBadge(restaurant: restaurant),
+          PriceStatusBadge(items: restaurant.availableItems),
           TextField(
             controller: _searchText,
             onChanged: _search,

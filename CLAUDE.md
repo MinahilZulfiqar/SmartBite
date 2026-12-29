@@ -184,6 +184,11 @@ Apply each one when we build that screen, not before.
   - "Draft" instead of "Pending", and "Published" instead of "Active".
   - The form opens on its own page with one Save button at the bottom, instead of a pencil next to every line.
   - Links are saved one by one: "Restaurant website", or a typed app name.
+- Admin menu (built, it has no mockup):
+  - Opens from the "Menu" card of a restaurant. Dishes are grouped by section, with search and an "Add dish" button.
+  - One form for a dish with all its portions, and one price for each portion.
+  - Prices are checked for the whole menu, not for each dish. One card at the top shows the price status and check date, and "Prices checked today" marks every price after a question.
+  - "Save and add another" keeps the section and the portions.
 
 ## Folder structure
 

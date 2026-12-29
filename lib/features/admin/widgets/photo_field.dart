@@ -8,7 +8,7 @@ import '../../../data/models/restaurant.dart' show Category;
 import '../../../data/repositories/admin_repository.dart';
 import 'admin_async.dart';
 
-/// Shows the cover photo and lets the admin choose another one. Nothing is
+/// Shows the photo of a restaurant or dish and lets the admin choose another one. Nothing is
 /// uploaded here. That happens when the form is saved.
 class PhotoField extends ConsumerWidget {
   const PhotoField({
@@ -21,20 +21,20 @@ class PhotoField extends ConsumerWidget {
 
   final Category category;
   final String? url; // the saved photo
-  final CoverPhoto? newPhoto; // chosen now, not saved yet
+  final PhotoFile? newPhoto; // chosen now, not saved yet
 
   /// Gets null when the photo is removed.
-  final ValueChanged<CoverPhoto?> onChanged;
+  final ValueChanged<PhotoFile?> onChanged;
 
   Future<void> _choose(BuildContext context, WidgetRef ref) async {
     String? problem;
     try {
       final bytes = await ref.read(pickPhotoProvider)();
       if (bytes == null) return; // changed their mind
-      final photo = CoverPhoto.fromBytes(bytes);
+      final photo = PhotoFile.fromBytes(bytes);
       if (photo == null) {
         problem = 'Please choose a JPEG, PNG or WebP photo.';
-      } else if (bytes.length > CoverPhoto.maxBytes) {
+      } else if (bytes.length > PhotoFile.maxBytes) {
         problem = 'This photo is bigger than 5 MB. Please choose another one.';
       } else {
         onChanged(photo);
@@ -62,7 +62,7 @@ class PhotoField extends ConsumerWidget {
                   photo.bytes,
                   height: 160,
                   fit: BoxFit.cover,
-                  semanticLabel: 'New cover photo',
+                  semanticLabel: 'New photo',
                 )
               : RestaurantPhoto(category: category, url: url, height: 160),
         ),

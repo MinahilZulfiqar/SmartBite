@@ -2,76 +2,49 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
+import '../../../core/widgets/pill.dart';
 import '../../../data/models/menu.dart';
-import '../../../data/models/restaurant.dart';
 
-/// Small label that says if the menu prices were checked. It has an icon and
-/// text, so people who cannot see the colours still understand it.
+/// Small label that says if the menu prices were checked. There is one for the
+/// whole menu, on the public pages and in the admin area.
 class PriceStatusBadge extends StatelessWidget {
-  const PriceStatusBadge({super.key, required this.restaurant});
+  const PriceStatusBadge({super.key, required this.items});
 
-  final Restaurant restaurant;
+  final Iterable<MenuItem> items; // only dishes that people can order
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final status = restaurant.priceStatusAt(now);
+    final status = menuPriceStatus(items, now);
     if (status == null) return const SizedBox.shrink(); // no dishes
 
-    final (icon, label, color, background) = switch (status) {
-      PriceStatus.verified => (
-        Icons.check_circle,
-        'Prices verified • ${lastUpdateText(restaurant, now)}',
-        AppColors.primary,
-        AppColors.primaryLight,
+    return switch (status) {
+      PriceStatus.verified => Pill(
+        icon: Icons.check_circle,
+        label: 'Prices verified • ${lastUpdateText(items, now)}',
+        color: AppColors.primary,
+        background: AppColors.primaryLight,
       ),
-      PriceStatus.due => (
-        Icons.schedule,
-        'Verification due',
-        AppColors.warning,
-        AppColors.orangeLight,
+      PriceStatus.due => const Pill(
+        icon: Icons.schedule,
+        label: 'Verification due',
+        color: AppColors.warning,
+        background: AppColors.orangeLight,
       ),
-      PriceStatus.unverified => (
-        Icons.error_outline,
-        'Prices unverified',
-        AppColors.danger,
-        AppColors.dangerLight,
+      PriceStatus.unverified => const Pill(
+        icon: Icons.error_outline,
+        label: 'Prices unverified',
+        color: AppColors.danger,
+        background: AppColors.dangerLight,
       ),
     };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.small),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min, // only as wide as the text
-        spacing: AppSpacing.xs,
-        children: [
-          Icon(icon, size: 16, color: color),
-          Flexible(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
 /// "Updated 2 days ago", from the newest price check. Only for verified menus,
 /// where every price has a date.
-String lastUpdateText(Restaurant restaurant, DateTime now) {
-  final dates = [
-    for (final dish in restaurant.availableItems) ?dish.priceVerifiedAt,
-  ];
+String lastUpdateText(Iterable<MenuItem> items, DateTime now) {
+  final dates = [for (final dish in items) ?dish.priceVerifiedAt];
   final newest = dates.reduce((a, b) => a.isAfter(b) ? a : b);
   return 'Updated ${daysAgo(newest, now)}';
 }

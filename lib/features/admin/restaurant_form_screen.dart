@@ -12,7 +12,7 @@ import '../../data/repositories/admin_repository.dart';
 import 'form_checks.dart';
 import 'widgets/admin_async.dart';
 import 'widgets/admin_field.dart';
-import 'widgets/confirm_dialog.dart';
+import 'widgets/form_guard.dart';
 import 'widgets/hours_editor.dart';
 import 'widgets/photo_field.dart';
 
@@ -71,7 +71,7 @@ class _RestaurantFormState extends ConsumerState<_RestaurantForm> {
   late Map<int, DayHours> _days = _old?.openingHours.days ?? {};
 
   late String? _photoUrl = widget.restaurant?.coverImageUrl;
-  CoverPhoto? _newPhoto;
+  PhotoFile? _newPhoto;
 
   // Set after the first save. If only the photo fails, "Save" then updates the
   // same restaurant instead of adding it twice.
@@ -97,16 +97,7 @@ class _RestaurantFormState extends ConsumerState<_RestaurantForm> {
   });
 
   Future<void> _save() async {
-    final problems = _formKey.currentState!.validateGranularly();
-    if (problems.isNotEmpty) {
-      // The field can be far away from the button, so scroll to it
-      await Scrollable.ensureVisible(
-        problems.first.context,
-        alignment: 0.2,
-        duration: const Duration(milliseconds: 300),
-      );
-      return;
-    }
+    if (!checkForm(_formKey)) return;
     FocusScope.of(context).unfocus(); // hides the keyboard
     setState(() => _isSaving = true);
 
@@ -161,27 +152,13 @@ class _RestaurantFormState extends ConsumerState<_RestaurantForm> {
     return text.isEmpty ? null : text;
   }
 
-  Future<void> _askToLeave() async {
-    final isSure = await confirm(
-      context,
-      title: 'Leave without saving?',
-      message: 'Your changes will be lost.',
-      action: 'Leave',
-      isDanger: true,
-    );
-    if (isSure && mounted) context.pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final isNew = widget.restaurant == null;
 
-    return PopScope(
-      // Stops the back button when there is something to lose
-      canPop: !_hasChanges && !_isSaving,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !_isSaving) _askToLeave();
-      },
+    return FormGuard(
+      hasChanges: _hasChanges,
+      isSaving: _isSaving,
       child: Scaffold(
         appBar: AppBar(
           title: Text(isNew ? 'Add restaurant' : 'Edit restaurant'),

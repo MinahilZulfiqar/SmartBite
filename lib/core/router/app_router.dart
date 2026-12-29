@@ -6,8 +6,10 @@ import '../../data/repositories/auth_repository.dart';
 import '../../features/admin/admin_dashboard_screen.dart';
 import '../../features/admin/admin_gate.dart';
 import '../../features/admin/admin_login_screen.dart';
+import '../../features/admin/admin_menu_screen.dart';
 import '../../features/admin/admin_restaurant_screen.dart';
 import '../../features/admin/admin_restaurants_screen.dart';
+import '../../features/admin/dish_form_screen.dart';
 import '../../features/admin/restaurant_form_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
@@ -41,6 +43,10 @@ class AppRoutes {
   static const adminNewRestaurant = '/admin/restaurants/new';
   static String adminRestaurant(String id) => '/admin/restaurants/$id';
   static String adminEditRestaurant(String id) => '/admin/restaurants/$id/edit';
+  static String adminMenu(String id) => '/admin/restaurants/$id/menu';
+  static String adminNewDish(String id) => '/admin/restaurants/$id/menu/new';
+  static String adminDish(String id, String dishId) =>
+      '/admin/restaurants/$id/menu/$dishId';
   static String restaurant(String id) => '/restaurant/$id';
   static String menu(String id) => '/restaurant/$id/menu';
 }
@@ -138,6 +144,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.adminEditRestaurant(':id'),
             builder: (context, state) =>
                 RestaurantFormScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminMenu(':id'),
+            builder: (context, state) =>
+                AdminMenuScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminNewDish(':id'),
+            builder: (context, state) =>
+                DishFormScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminDish(':id', ':dishId'),
+            builder: (context, state) => DishFormScreen(
+              restaurantId: state.pathParameters['id']!,
+              dishId: state.pathParameters['dishId'],
+            ),
           ),
         ],
       ),

@@ -206,7 +206,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.user,
-            home: Center(child: PriceStatusBadge(restaurant: place(dates))),
+            home: Center(
+              child: PriceStatusBadge(items: place(dates).availableItems),
+            ),
           ),
         );
         expect(find.text(label), findsOneWidget);

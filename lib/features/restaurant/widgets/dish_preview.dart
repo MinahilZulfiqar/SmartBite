@@ -31,7 +31,7 @@ class DishPreview extends StatelessWidget {
                 'From the menu',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              PriceStatusBadge(restaurant: restaurant),
+              PriceStatusBadge(items: restaurant.availableItems),
             ],
           ),
           Card(

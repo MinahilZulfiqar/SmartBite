@@ -35,6 +35,7 @@ class AdminField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.helper,
+    this.focusNode,
   });
 
   final String label;
@@ -44,12 +45,14 @@ class AdminField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final String? helper;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => FieldLabel(
     label: label,
     child: TextFormField(
       controller: controller,
+      focusNode: focusNode,
       validator: validator,
       keyboardType: keyboardType,
       minLines: 1,

@@ -13,8 +13,8 @@ import 'widgets/details_card.dart';
 import 'widgets/links_card.dart';
 import 'widgets/status_label.dart';
 
-/// Everything about one restaurant in one place: status, details and links.
-/// The menu and deals get their own cards here when we build them.
+/// Everything about one restaurant in one place: status, details, links and
+/// menu. Deals get their own card here when we build them.
 class AdminRestaurantScreen extends ConsumerWidget {
   const AdminRestaurantScreen({super.key, required this.restaurantId});
 
@@ -172,9 +172,18 @@ class _ContentState extends ConsumerState<_Content> {
                     context.push(AppRoutes.adminEditRestaurant(restaurant.id)),
         ),
         LinksCard(restaurantId: restaurant.id, links: restaurant.links),
+        Card(
+          clipBehavior: Clip.antiAlias, // keeps the tap effect inside corners
+          child: ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text('Menu', style: text.titleLarge),
+            subtitle: Text(_count(restaurant.dishCount, 'dish', 'dishes')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.adminMenu(restaurant.id)),
+          ),
+        ),
         Text(
-          'Menu and deals: ${_count(restaurant.dishCount, 'dish', 'dishes')} '
-          'and ${_count(restaurant.dealCount, 'deal', 'deals')}',
+          'Deals: ${restaurant.dealCount}',
           style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
         ),
         TextButton.icon(

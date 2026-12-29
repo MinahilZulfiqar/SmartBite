@@ -38,6 +38,16 @@ class RestaurantRepository {
         .eq('status', 'published')
         .order('name', ascending: true) // A to Z; the default is Z to A
         .order('sort_order', referencedTable: 'menus', ascending: true)
+        // Dishes in the order they were added. Without this, a dish would move
+        // to the end of the menu after every edit. Dishes added at the same
+        // moment, such as the sample data, are sorted by section and name.
+        .order(
+          'created_at',
+          referencedTable: 'menus.menu_items',
+          ascending: true,
+        )
+        .order('section', referencedTable: 'menus.menu_items', ascending: true)
+        .order('name', referencedTable: 'menus.menu_items', ascending: true)
         .timeout(const Duration(seconds: 15));
     return rows.map(Restaurant.fromJson).toList();
   }

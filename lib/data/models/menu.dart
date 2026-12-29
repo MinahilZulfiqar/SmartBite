@@ -47,6 +47,20 @@ class MenuItem {
     );
   }
 
+  /// For saving. A row in the database also needs to know its menu.
+  Map<String, dynamic> toJson({required String menuId}) => {
+    'id': id,
+    'menu_id': menuId,
+    'name': name,
+    'description': description,
+    'section': section,
+    'portion': portion.code,
+    'price': price,
+    'price_verified_at': priceVerifiedAt?.toUtc().toIso8601String(),
+    'image_url': imageUrl,
+    'is_available': isAvailable,
+  };
+
   final String id;
   final String name;
   final String? description;
@@ -76,6 +90,15 @@ class MenuItem {
 /// Verified = checked in the last 3 months, due = checked 3 to 4 months ago,
 /// unverified = checked more than 4 months ago, or never.
 enum PriceStatus { verified, due, unverified }
+
+/// One price status for a whole menu, or null without dishes. It is verified
+/// only when every price is, and unverified only when every price is.
+/// Everything in between is due.
+PriceStatus? menuPriceStatus(Iterable<MenuItem> items, DateTime now) {
+  final statuses = {for (final item in items) item.priceStatusAt(now)};
+  if (statuses.isEmpty) return null;
+  return statuses.length == 1 ? statuses.first : PriceStatus.due;
+}
 
 /// [code] is the value in the database, [label] is what the user sees.
 enum Portion {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
+import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
@@ -78,7 +79,7 @@ class FakeAdminRepository implements AdminRepository {
   Future<void> deleteRestaurant(String id) async => _record('delete $id');
 
   @override
-  Future<void> saveCoverPhoto(String id, CoverPhoto photo) async {
+  Future<void> saveCoverPhoto(String id, PhotoFile photo) async {
     if (photoError != null) throw photoError!;
     _record('photo $id ${photo.contentType}');
   }
@@ -91,6 +92,30 @@ class FakeAdminRepository implements AdminRepository {
     _record('link $restaurantId ${link.id}');
     savedLink = link;
   }
+
+  /// What the menu page shows.
+  AdminMenu menu = const AdminMenu(
+    restaurantName: 'Lahori Dera',
+    category: Category.desi,
+  );
+  DishChanges? savedDish;
+
+  @override
+  Future<AdminMenu> getMenu(String restaurantId) async => menu;
+
+  @override
+  Future<void> saveDish(String restaurantId, DishChanges changes) async {
+    savedDish = changes; // also when it fails, to compare two tries
+    _record('dish ${changes.items.first.name}');
+  }
+
+  @override
+  Future<void> markMenuChecked(List<String> menuIds) async =>
+      _record('checked ${menuIds.join(' ')}');
+
+  @override
+  Future<void> deleteDish(String restaurantId, AdminDish dish) async =>
+      _record('delete dish ${dish.name}');
 
   @override
   Future<void> deleteLink(String linkId) async =>

@@ -14,6 +14,20 @@ String? checkName(String? value) {
 String? checkArea(String? value) =>
     (value ?? '').trim().isEmpty ? 'Please enter the area' : null;
 
+/// Whole rupees, for example "1250" or "1,250".
+String? checkPrice(String? value) {
+  final price = parsePrice(value ?? '');
+  if (price == null || price <= 0) return 'Please enter the price in rupees';
+  if (price > 100000) return 'This price looks too high. Please check it.';
+  return null;
+}
+
+/// Null when it is not a whole number.
+int? parsePrice(String text) {
+  final digits = text.replaceAll(RegExp('[, ]'), '');
+  return RegExp(r'^\d{1,9}$').hasMatch(digits) ? int.parse(digits) : null;
+}
+
 /// Empty is fine, because not every restaurant shares its number.
 String? checkPhone(String? value) {
   final phone = value?.trim() ?? '';

@@ -97,16 +97,8 @@ class Restaurant {
   Iterable<MenuItem> get availableItems =>
       allItems.where((dish) => dish.isAvailable);
 
-  /// One price status for the whole menu, or null without dishes. It is
-  /// verified only when every price is, and unverified only when every price
-  /// is. Everything in between is due.
-  PriceStatus? priceStatusAt(DateTime now) {
-    final statuses = {
-      for (final dish in availableItems) dish.priceStatusAt(now),
-    };
-    if (statuses.isEmpty) return null;
-    return statuses.length == 1 ? statuses.first : PriceStatus.due;
-  }
+  PriceStatus? priceStatusAt(DateTime now) =>
+      menuPriceStatus(availableItems, now);
 
   /// Null when we do not know the opening hours.
   bool? isOpenAt(DateTime now) {

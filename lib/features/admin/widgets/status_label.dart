@@ -1,49 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/pill.dart';
 
-/// "Published" or "Draft". Icon and text, so the status does not depend on
-/// colour alone.
+/// "Published" or "Draft".
 class StatusLabel extends StatelessWidget {
   const StatusLabel({super.key, required this.isPublished});
 
   final bool isPublished;
 
   @override
-  Widget build(BuildContext context) {
-    final color = isPublished ? AppColors.success : AppColors.primary;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: isPublished ? AppColors.successLight : AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(AppRadius.small),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.xs,
-        children: [
-          Icon(
-            isPublished ? Icons.check : Icons.schedule,
-            size: 14,
-            color: color,
-          ),
-          // Flexible lets very large text break onto a new line
-          Flexible(
-            child: Text(
-              isPublished ? 'Published' : 'Draft',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => isPublished
+      ? const Pill(
+          icon: Icons.check,
+          label: 'Published',
+          color: AppColors.success,
+          background: AppColors.successLight,
+        )
+      : const Pill(
+          icon: Icons.schedule,
+          label: 'Draft',
+          color: AppColors.primary,
+          background: AppColors.primaryLight,
+        );
 }

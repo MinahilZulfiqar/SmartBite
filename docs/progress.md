@@ -79,6 +79,11 @@
 - Photos: added the `image_picker` package. It makes a photo at most 1600 pixels wide and high before the upload. Each restaurant has its own folder in the `photos` bucket, and old photos are deleted.
 - Delete first says what will be lost: dishes, deals, links, photo, reviews and favourites.
 - Checked saving, publishing and deleting on a temporary local database: 16 checks passed. All 125 app tests pass and the Android build works. Real photo uploads are not checked yet.
+- Built the admin menu: `admin_menu_screen.dart` (all dishes by section, search, delete, and one "Prices checked today" button for the whole menu) and `dish_form_screen.dart` (section, name, portions and prices, availability, description, photo, "Save and add another").
+- Each portion is a row in `menu_items`, but the form shows them as one dish and saves them in one request. The app makes the row IDs (`uuid` package), so trying again after bad internet does not add a dish twice.
+- A new or changed price is Unverified until the whole menu is checked again, so the menu label then says "Verification due". The first dish of a restaurant also makes its "Main menu".
+- The public menu now has a fixed order: the order in which dishes were added, then section and name. Before this, an edited dish moved to the end.
+- Checked saving, checking and deleting dishes on a temporary local database: 10 checks passed. `flutter analyze` shows no issues and all 144 tests pass.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -91,13 +96,13 @@
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
-| 4 | Admin: restaurants, menus, deals | Started: login, dashboard and restaurants are built |
+| 4 | Admin: restaurants, menus, deals | Started: login, dashboard, restaurants and menus are built |
 
 **Next step: Day 4, the other admin screens**
-1. Forms for menus and dishes, then for deals. They get their own cards on the admin page of a restaurant.
-   - Show the check date of each price, because the public pages show only one label for the whole menu.
+1. A form for deals, with its own card on the admin page of a restaurant.
 
 **Still to check**
+- The admin pages on the phone with the real admin account, also a real photo upload.
 - "Call to Book" on a real phone. No sample restaurant has only a phone number, so only the tests cover it.
 
 **Later**

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FileOptions, PostgrestException, Supabase, SupabaseClient;
 
+import '../models/admin_menu.dart';
 import '../models/admin_restaurant.dart';
+import '../models/menu.dart';
 import '../models/restaurant_link.dart';
 import 'restaurant_repository.dart';
 
@@ -41,7 +43,7 @@ class AdminRepository {
           location, cover_image_url, opening_hours, status,
           availability_status,
           restaurant_links(id, link_type, label, url),
-          menus(menu_items(id)), deals(id)
+          menus(id, menu_items(name, section)), deals(id)
         ''')
         .eq('id', id)
         .single()
@@ -83,21 +85,31 @@ class AdminRepository {
   }
 
   /// Uploads a new cover photo and removes the old one.
-  Future<void> saveCoverPhoto(String id, CoverPhoto photo) async {
+  Future<void> saveCoverPhoto(String id, PhotoFile photo) async {
+    final url = await _upload(id, 'cover', photo);
+    await _setCoverUrl(id, url);
+    await _deletePhotos(id, onlyCovers: true, except: url.split('/').last);
+  }
+
+  /// Uploads a photo and returns its public link.
+  Future<String> _upload(
+    String restaurantId,
+    String kind,
+    PhotoFile photo,
+  ) async {
     // A new name every time, so phones do not keep showing the old photo.
     // Each restaurant has its own folder, which makes cleaning up easy.
-    final name =
-        'cover-${DateTime.now().millisecondsSinceEpoch}.${photo.extension}';
+    final time = DateTime.now().millisecondsSinceEpoch;
+    final path = '$restaurantId/$kind-$time.${photo.extension}';
     final storage = _client.storage.from('photos');
     await storage
         .uploadBinary(
-          '$id/$name',
+          path,
           photo.bytes,
           fileOptions: FileOptions(contentType: photo.contentType),
         )
         .timeout(_photoTimeout);
-    await _setCoverUrl(id, storage.getPublicUrl('$id/$name'));
-    await _deletePhotos(id, onlyCovers: true, except: name);
+    return storage.getPublicUrl(path);
   }
 
   Future<void> removeCoverPhoto(String id) async {
@@ -158,27 +170,169 @@ class AdminRepository {
       .select('id')
       .single()
       .timeout(_timeout);
+
+  Future<AdminMenu> getMenu(String restaurantId) async {
+    final row = await _client
+        .from('restaurants')
+        .select('''
+          name, category,
+          menus(id, name, menu_items(
+            id, name, description, section, portion, price, price_verified_at,
+            image_url, is_available
+          ))
+        ''')
+        .eq('id', restaurantId)
+        // The same order as on the public menu page
+        .order('sort_order', referencedTable: 'menus', ascending: true)
+        .order(
+          'created_at',
+          referencedTable: 'menus.menu_items',
+          ascending: true,
+        )
+        .order('section', referencedTable: 'menus.menu_items', ascending: true)
+        .order('name', referencedTable: 'menus.menu_items', ascending: true)
+        .single()
+        .timeout(_timeout);
+    return AdminMenu.fromJson(row);
+  }
+
+  /// Adds or changes a dish. All its portions are sent together, so either all
+  /// of them are saved or none.
+  Future<void> saveDish(String restaurantId, DishChanges changes) async {
+    final menuId = changes.menuId ?? await _createMenu(restaurantId);
+    final photo = changes.newPhoto;
+    final newUrl = photo == null
+        ? null
+        : await _upload(restaurantId, 'dish', photo);
+
+    // "upsert" adds rows with a new id and changes rows with a known id. The
+    // form makes the ids, so sending the same dish twice never adds a copy.
+    final saved = await _client
+        .from('menu_items')
+        .upsert([
+          for (final item in changes.items)
+            {
+              ...item.toJson(menuId: menuId),
+              'image_url': newUrl ?? item.imageUrl,
+            },
+        ])
+        .select('id')
+        .timeout(_timeout);
+    _expectRows(saved, changes.items.length);
+
+    if (changes.removedItemIds.isNotEmpty) {
+      await _client
+          .from('menu_items')
+          .delete()
+          .inFilter('id', changes.removedItemIds)
+          .timeout(_timeout);
+    }
+    final oldUrl = changes.oldPhotoUrl;
+    if (newUrl != null || changes.items.every((i) => i.imageUrl != oldUrl)) {
+      await _deletePhotoAt(restaurantId, oldUrl);
+    }
+  }
+
+  /// Every restaurant needs a menu before it can have dishes. If it was made a
+  /// moment ago, this gives back the same one.
+  Future<String> _createMenu(String restaurantId) async {
+    final row = await _client
+        .from('menus')
+        .upsert({
+          'restaurant_id': restaurantId,
+          'name': 'Main menu',
+        }, onConflict: 'restaurant_id,name')
+        .select('id')
+        .single()
+        .timeout(_timeout);
+    return row['id'] as String;
+  }
+
+  /// The admin has just checked the whole menu at the restaurant, so every
+  /// price gets the date of today.
+  Future<void> markMenuChecked(List<String> menuIds) async {
+    final rows = await _client
+        .from('menu_items')
+        .update({'price_verified_at': DateTime.now().toUtc().toIso8601String()})
+        .inFilter('menu_id', menuIds)
+        .select('id')
+        .timeout(_timeout);
+    if (rows.isEmpty) _expectRows(rows, 1); // nothing was changed
+  }
+
+  Future<void> deleteDish(String restaurantId, AdminDish dish) async {
+    final rows = await _client
+        .from('menu_items')
+        .delete()
+        .inFilter('id', [for (final item in dish.items) item.id])
+        .select('id')
+        .timeout(_timeout);
+    _expectRows(rows, dish.items.length);
+    await _deletePhotoAt(restaurantId, dish.imageUrl);
+  }
+
+  /// The same idea as "single()" above, for more than one row.
+  void _expectRows(List<dynamic> rows, int count) {
+    if (rows.length != count) {
+      throw PostgrestException(
+        message: 'Expected $count rows, got ${rows.length}',
+        code: 'PGRST116',
+      );
+    }
+  }
+
+  /// Deletes one photo by its link. Links from outside our bucket are ignored.
+  Future<void> _deletePhotoAt(String restaurantId, String? url) async {
+    if (url == null || !url.contains('/photos/$restaurantId/')) return;
+    try {
+      await _client.storage
+          .from('photos')
+          .remove(['$restaurantId/${url.split('/').last}'])
+          .timeout(_timeout);
+    } catch (error) {
+      debugPrint('Could not delete old photo: $error');
+    }
+  }
+}
+
+/// What the dish form wants to save.
+class DishChanges {
+  const DishChanges({
+    required this.menuId,
+    required this.items,
+    this.removedItemIds = const [],
+    this.newPhoto,
+    this.oldPhotoUrl,
+  });
+
+  final String? menuId; // null = the restaurant has no menu yet
+  final List<MenuItem> items; // one for each portion
+  final List<String> removedItemIds; // portions that were taken away
+  final PhotoFile? newPhoto;
+
+  /// The photo from before. It is deleted when no item uses it any more.
+  final String? oldPhotoUrl;
 }
 
 /// A photo that is ready to upload. The bucket accepts only these three types.
-class CoverPhoto {
-  const CoverPhoto._(this.bytes, this.contentType, this.extension);
+class PhotoFile {
+  const PhotoFile._(this.bytes, this.contentType, this.extension);
 
   /// Null when the file is not a JPEG, PNG or WebP. Every file type starts
   /// with its own fixed bytes, so this is safer than trusting the file name.
-  static CoverPhoto? fromBytes(Uint8List bytes) {
+  static PhotoFile? fromBytes(Uint8List bytes) {
     bool has(int start, List<int> values) =>
         bytes.length > start + values.length &&
         listEquals(bytes.sublist(start, start + values.length), values);
 
     if (has(0, [0xFF, 0xD8, 0xFF])) {
-      return CoverPhoto._(bytes, 'image/jpeg', 'jpg');
+      return PhotoFile._(bytes, 'image/jpeg', 'jpg');
     }
     if (has(0, [0x89, 0x50, 0x4E, 0x47])) {
-      return CoverPhoto._(bytes, 'image/png', 'png');
+      return PhotoFile._(bytes, 'image/png', 'png');
     }
     if (has(8, 'WEBP'.codeUnits)) {
-      return CoverPhoto._(bytes, 'image/webp', 'webp');
+      return PhotoFile._(bytes, 'image/webp', 'webp');
     }
     return null;
   }
@@ -217,12 +371,28 @@ final adminRestaurantProvider = FutureProvider.autoDispose
       }
     }, retry: (retryCount, error) => null);
 
+/// All dishes of one restaurant.
+final adminMenuProvider = FutureProvider.autoDispose.family<AdminMenu, String>((
+  ref,
+  restaurantId,
+) async {
+  try {
+    return await ref.watch(adminRepositoryProvider).getMenu(restaurantId);
+  } catch (error) {
+    debugPrint('Could not load menu $restaurantId: $error');
+    rethrow;
+  }
+}, retry: (retryCount, error) => null);
+
 /// Call this after every change, so all screens show it, also Home and Explore.
 /// After a delete, leave out [id], because there is nothing to load any more.
 void reloadRestaurants(WidgetRef ref, {String? id}) {
   ref.invalidate(adminRestaurantsProvider);
   ref.invalidate(publishedRestaurantsProvider);
-  if (id != null) ref.invalidate(adminRestaurantProvider(id));
+  if (id != null) {
+    ref.invalidate(adminRestaurantProvider(id));
+    ref.invalidate(adminMenuProvider(id));
+  }
 }
 
 /// Turns a save error into a message people can understand.

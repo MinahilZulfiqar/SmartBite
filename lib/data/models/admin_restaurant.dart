@@ -45,22 +45,25 @@ class AdminRestaurantPage {
     this.dealCount = 0,
   });
 
-  factory AdminRestaurantPage.fromJson(Map<String, dynamic> json) =>
-      AdminRestaurantPage(
-        id: json['id'] as String,
-        details: RestaurantDetails.fromJson(json),
-        isPublished: json['status'] == 'published',
-        coverImageUrl: json['cover_image_url'] as String?,
-        links: [
-          for (final link in json['restaurant_links'] as List)
-            RestaurantLink.fromJson(link as Map<String, dynamic>),
-        ],
-        dishCount: [
-          for (final menu in json['menus'] as List)
-            ...(menu as Map<String, dynamic>)['menu_items'] as List,
-        ].length,
-        dealCount: (json['deals'] as List).length,
-      );
+  factory AdminRestaurantPage.fromJson(
+    Map<String, dynamic> json,
+  ) => AdminRestaurantPage(
+    id: json['id'] as String,
+    details: RestaurantDetails.fromJson(json),
+    isPublished: json['status'] == 'published',
+    coverImageUrl: json['cover_image_url'] as String?,
+    links: [
+      for (final link in json['restaurant_links'] as List)
+        RestaurantLink.fromJson(link as Map<String, dynamic>),
+    ],
+    // Half and full of the same dish count as one
+    dishCount: {
+      for (final menu in json['menus'] as List)
+        for (final item in (menu as Map<String, dynamic>)['menu_items'] as List)
+          (menu['id'], (item as Map<String, dynamic>)['section'], item['name']),
+    }.length,
+    dealCount: (json['deals'] as List).length,
+  );
 
   final String id;
   final RestaurantDetails details;

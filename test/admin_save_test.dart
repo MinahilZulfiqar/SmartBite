@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/map_point.dart';
+import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/repositories/admin_repository.dart';
@@ -38,12 +39,14 @@ void main() {
     late List<dynamic> bodies;
     var rowExists = true;
     var storageWorks = true;
+    var dishRows = 1;
 
     setUp(() async {
       requests = [];
       bodies = [];
       rowExists = true;
       storageWorks = true;
+      dishRows = 1;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
         final path = request.uri.path;
@@ -61,6 +64,13 @@ void main() {
           response.statusCode = 406;
           response.write(
             jsonEncode({'code': 'PGRST116', 'message': 'no rows'}),
+          );
+        } else if (path == '/rest/v1/menu_items') {
+          // Answers with as many rows as the test wants
+          response.write(
+            jsonEncode([
+              for (var i = 0; i < dishRows; i++) {'id': '$i'},
+            ]),
           );
         } else if (path.startsWith('/rest/')) {
           response.write(jsonEncode({'id': 'r1'}));
@@ -140,7 +150,7 @@ void main() {
     });
 
     test('A new photo is saved first, then only the old cover goes', () async {
-      await repository.saveCoverPhoto('r1', CoverPhoto.fromBytes(jpeg)!);
+      await repository.saveCoverPhoto('r1', PhotoFile.fromBytes(jpeg)!);
       expect(
         requests[0],
         startsWith('POST /storage/v1/object/photos/r1/cover-'),
@@ -162,6 +172,107 @@ void main() {
       });
     });
 
+    MenuItem latte(Portion portion, int price, {String? imageUrl}) => MenuItem(
+      id: 'id-${portion.code}',
+      name: 'Latte',
+      section: 'Coffee',
+      portion: portion,
+      price: price,
+      priceVerifiedAt: DateTime.utc(2026, 12, 1, 10),
+      imageUrl: imageUrl,
+    );
+
+    test('All portions of a dish are sent in one request', () async {
+      dishRows = 2;
+      await repository.saveDish(
+        'r1',
+        DishChanges(
+          menuId: 'm1',
+          items: [latte(Portion.small, 500), latte(Portion.large, 700)],
+        ),
+      );
+      expect(requests.single, startsWith('POST /rest/v1/menu_items'));
+      final rows = bodies.single as List;
+      expect(rows.last, {
+        'id': 'id-large',
+        'menu_id': 'm1',
+        'name': 'Latte',
+        'description': null,
+        'section': 'Coffee',
+        'portion': 'large',
+        'price': 700,
+        'price_verified_at': '2026-12-01T10:00:00.000Z',
+        'image_url': null,
+        'is_available': true,
+      });
+    });
+
+    test('The first dish makes the menu, and a removed portion goes', () async {
+      await repository.saveDish(
+        'r1',
+        DishChanges(
+          menuId: null,
+          items: [latte(Portion.full, 500)],
+          removedItemIds: ['old-1'],
+        ),
+      );
+      expect(requests[0], startsWith('POST /rest/v1/menus'));
+      expect(bodies[0], {'restaurant_id': 'r1', 'name': 'Main menu'});
+      expect(requests[1], startsWith('POST /rest/v1/menu_items'));
+      expect(requests[2], startsWith('DELETE /rest/v1/menu_items'));
+      expect(Uri.decodeFull(requests[2]), contains('id=in.("old-1")'));
+    });
+
+    test('A dish photo is replaced, but a used one is never deleted', () async {
+      const old = 'https://x.supabase.co/object/public/photos/r1/dish-9.jpg';
+      await repository.saveDish(
+        'r1',
+        DishChanges(
+          menuId: 'm1',
+          items: [latte(Portion.full, 500, imageUrl: old)],
+          oldPhotoUrl: old,
+        ),
+      );
+      expect(requests.where((r) => r.contains('/storage/')), isEmpty);
+
+      await repository.saveDish(
+        'r1',
+        DishChanges(
+          menuId: 'm1',
+          items: [latte(Portion.full, 500, imageUrl: old)],
+          oldPhotoUrl: old,
+          newPhoto: PhotoFile.fromBytes(jpeg),
+        ),
+      );
+      expect(
+        requests[1],
+        startsWith('POST /storage/v1/object/photos/r1/dish-'),
+      );
+      final row = (bodies[1] as List).single as Map;
+      expect(row['image_url'], contains('/photos/r1/dish-'));
+      expect(row['image_url'], isNot(old));
+      expect(bodies.last, {
+        'prefixes': ['r1/dish-9.jpg'],
+      });
+    });
+
+    test('Checking the menu changes only the date of its prices', () async {
+      dishRows = 15;
+      await repository.markMenuChecked(['m1', 'm2']);
+      expect(requests.single, startsWith('PATCH /rest/v1/menu_items'));
+      expect(
+        Uri.decodeFull(requests.single),
+        contains('menu_id=in.("m1","m2")'),
+      );
+      expect((bodies.single as Map).keys, ['price_verified_at']);
+
+      dishRows = 0; // not allowed, or the dishes are gone
+      await expectLater(
+        repository.markMenuChecked(['m1']),
+        throwsA(isA<PostgrestException>()),
+      );
+    });
+
     test('A failed clean-up does not look like a failed delete', () async {
       storageWorks = false;
       await repository.deleteRestaurant('r1');
@@ -178,12 +289,20 @@ void main() {
   });
 
   test('Photos are recognised by their first bytes', () {
-    expect(CoverPhoto.fromBytes(jpeg)!.contentType, 'image/jpeg');
+    expect(PhotoFile.fromBytes(jpeg)!.contentType, 'image/jpeg');
     final webp = Uint8List.fromList('RIFF1234WEBPVP8 '.codeUnits);
-    expect(CoverPhoto.fromBytes(webp)!.contentType, 'image/webp');
+    expect(PhotoFile.fromBytes(webp)!.contentType, 'image/webp');
     final svg = Uint8List.fromList('<svg xmlns="x"></svg>'.codeUnits);
-    expect(CoverPhoto.fromBytes(svg), isNull);
-    expect(CoverPhoto.fromBytes(Uint8List(0)), isNull);
+    expect(PhotoFile.fromBytes(svg), isNull);
+    expect(PhotoFile.fromBytes(Uint8List(0)), isNull);
+  });
+
+  test('Price checks', () {
+    expect(parsePrice(' 1,250 '), 1250);
+    expect(checkPrice('350'), isNull);
+    for (final bad in ['', '0', '-5', '12.5', 'abc', '250000', '9' * 30]) {
+      expect(checkPrice(bad), isNotNull, reason: bad);
+    }
   });
 
   test('Field checks', () {
