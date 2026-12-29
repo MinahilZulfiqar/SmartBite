@@ -11,7 +11,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 import 'fakes.dart';
 
-Restaurant place(String name, String area) => Restaurant(
+Restaurant place(
+  String name,
+  String area, {
+  Availability availability = Availability.open,
+}) => Restaurant(
+  availability: availability,
   id: name,
   name: name,
   category: Category.desi,
@@ -192,6 +197,54 @@ void main() {
     );
     expect(find.byType(BudgetPlanCard), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('Says for how many people, and asks when it does not know', (
+    tester,
+  ) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'karahi', budget: 3000);
+    await openChat(tester);
+    await ask(tester, 'karahi under 3000');
+    expect(find.text('For 1 person within Rs. 3,000'), findsOneWidget);
+    expect(find.textContaining('More people?'), findsOneWidget);
+
+    chat.onUnderstand = (_) async => karahi;
+    await ask(tester, 'for 4 people');
+    expect(find.text('For 4 people within Rs. 3,000'), findsOneWidget);
+    expect(find.textContaining('More people?'), findsOneWidget); // the old one
+  });
+
+  testWidgets('Closed places: our own text, not the AI', (tester) async {
+    chat.onUnderstand = (_) async => karahi;
+    await openChat(
+      tester,
+      restaurants: FakeRestaurantRepository(
+        () async => [
+          place(
+            'Shut Dera',
+            'Gulberg',
+            availability: Availability.temporarilyClosed,
+          ),
+        ],
+      ),
+    );
+    await ask(tester, 'karahi for 4 under 3000');
+    expect(find.textContaining('they are closed right now'), findsOneWidget);
+    expect(find.text('Shut Dera'), findsOneWidget);
+    expect(chat.facts, isEmpty);
+  });
+
+  testWidgets('More than 50 people: says so, without a second request', (
+    tester,
+  ) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(people: 100, budget: 150000);
+    await openChat(tester);
+    await ask(tester, 'dinner for 100 people under 150000');
+    expect(find.textContaining('up to 50 people'), findsOneWidget);
+    expect(find.byType(BudgetPlanCard), findsNothing);
+    expect(chat.facts, isEmpty);
   });
 
   testWidgets('Another area: the app says so, whatever the AI writes', (

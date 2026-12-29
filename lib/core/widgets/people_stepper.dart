@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/budget_plan.dart' show maxPeople;
 import '../theme/app_theme.dart';
 
 /// Minus and plus buttons for a number of people. With buttons, nobody can
@@ -12,8 +13,6 @@ class PeopleStepper extends StatelessWidget {
     required this.onChanged,
     this.forWhat = '',
   });
-
-  static const _max = 50; // the database has the same limit for dishes
 
   final String label;
   final int people;
@@ -45,7 +44,7 @@ class PeopleStepper extends StatelessWidget {
         ),
         IconButton(
           tooltip: 'More people$forWhat',
-          onPressed: people < _max ? () => onChanged(people + 1) : null,
+          onPressed: people < maxPeople ? () => onChanged(people + 1) : null,
           icon: const Icon(Icons.add_circle_outline),
         ),
       ],

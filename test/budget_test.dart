@@ -205,6 +205,19 @@ void main() {
       expect(suggest([cafe, dera], 959, 2).plans, isEmpty);
     });
 
+    test('One person, a big group and very small budgets', () {
+      // A karahi for 4 costs more than one biryani
+      expect(linesOf(suggest([dera], 480, 1).plans.single), '1 Biryani');
+      final group = suggest([dera], 100000, 50).plans.single;
+      expect(linesOf(group), '12 Karahi, 2 Biryani, 50 Naan, 50 Lassi');
+      expect(group.total, 36460);
+      for (final tooSmall in [1, 479]) {
+        final result = suggest([dera], tooSmall, 1);
+        expect(result.plans, isEmpty);
+        expect(result.lowestPlan!.total, 480);
+      }
+    });
+
     test('Cost per person is rounded up', () {
       final shop = place('Shop', [dish('Platter', 1000, serves: 3)]);
       expect(suggest([shop], 1000, 3).plans.single.perPerson, 334);
@@ -282,11 +295,44 @@ void main() {
 
     testWidgets('Asks for a budget first', (tester) async {
       await openBudget(tester, [dera]);
-      for (final wrong in ['', '0', '12.5']) {
+      final error = find.textContaining('Please enter a whole number');
+      for (final wrong in ['', '0', '12.5', 'abc', '3k', '-500', 'Rs. 300']) {
         await search(tester, wrong);
-        expect(find.text('Please enter your budget in rupees'), findsOneWidget);
+        expect(error, findsOneWidget, reason: wrong);
         expect(find.textContaining('Meals for'), findsNothing);
       }
+      // The error goes away while typing a right number
+      await tester.enterText(find.byType(TextFormField).first, '3,000');
+      await tester.pumpAndSettle();
+      expect(error, findsNothing);
+      await search(tester, '3,000');
+      expect(
+        find.textContaining('Meals for 2 people within Rs. 3,000'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('From 1 to 50 people, not more', (tester) async {
+      await openBudget(tester, [dera]);
+      IconButton button(String name) => tester.widget(
+        find.widgetWithIcon(IconButton, switch (name) {
+          'fewer' => Icons.remove_circle_outline,
+          _ => Icons.add_circle_outline,
+        }),
+      );
+      await tester.tap(find.byTooltip('Fewer people'));
+      await tester.pump();
+      expect(button('fewer').onPressed, isNull);
+      await search(tester, '600');
+      expect(find.textContaining('Meals for 1 person within'), findsOneWidget);
+
+      for (var people = 1; people < maxPeople; people++) {
+        await tester.tap(find.byTooltip('More people'));
+        await tester.pump();
+      }
+      expect(button('more').onPressed, isNull);
+      expect(find.textContaining('Nothing fits'), findsOneWidget);
+      expect(find.textContaining('for 50 people is Rs. 18,960'), findsOne);
     });
 
     testWidgets('Choices change the results, typing hides them', (

@@ -10,22 +10,23 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
-| 5 | Compare and budget suggestions | Built and tested. Budget is still to check on the phone |
-| 6 | Chatbot | All three parts are built: the Supabase function, the search step and the chat page. Not checked on the phone yet |
-| 7 | Bug fixes, install on phone, demo practice | Not started |
+| 5 | Compare and budget suggestions | Built and tested. On the phone, budget is checked only while the restaurants were closed |
+| 6 | Chatbot | All three parts are built: the Supabase function, the search step and the chat page. Works on the phone; more checks are below |
+| 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases are tested and fixed |
 
-- `flutter analyze` shows no issues and all 233 tests pass.
+- `flutter analyze` shows no issues and all 238 app tests and 18 function tests pass.
 - The code up to `4561917` (Compare and the search fixes) is on GitHub.
 
 ## Next step
 
-1. Finish the phone checks below.
-2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
+1. Deploy `supabase/functions/chat/index.ts` once more on Supabase. Until then, the chatbot plans for 50 people when someone asks for 100.
+2. Finish the phone checks below.
+3. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
 
 ## Still to check on the phone
 
-- AI Assistant: an example question, your own question, a follow-up such as "and for 6 people?", and a question with the internet off.
-- Budget suggestions: open the card on Home, try a normal budget and a very low one.
+- AI Assistant, between 1 PM and 11 PM: an example question, a follow-up such as "and for 6 people?", and a question with the internet off.
+- Budget suggestions, between 1 PM and 11 PM: a normal budget and a very low one.
 - Dish form: choose a course and the number of people, save, and open the dish again.
 - Search "chicken" and "burger" in Explore, and scroll through the results.
 - Compare: choose two restaurants, in the tab and from a restaurant page.

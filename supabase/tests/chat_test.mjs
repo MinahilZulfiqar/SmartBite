@@ -182,7 +182,7 @@ test("A budget for each person becomes one total", async () => {
   gemini = () =>
     fromGemini({ ...good, people: 0, budget: 500, budget_is_per_person: true });
   const { people, budget } = (await understand("500 per head")).body.filters;
-  assert.deepEqual([people, budget], [1, 500]);
+  assert.deepEqual([people, budget], [0, 500]); // the app asks how many
 });
 
 test("A budget that the AI multiplied already is not multiplied again", async () => {
@@ -197,6 +197,12 @@ test("A budget that the AI multiplied already is not multiplied again", async ()
   assert.equal(await total("4 of us, 1.5k per head", 4, 6000), 6000);
   assert.equal(await total("4 of us, 1.5k per head", 4, 1500), 6000);
   assert.equal(await total("1000 each for 1", 1, 1000), 1000);
+});
+
+test("A big group is not made smaller without saying so", async () => {
+  gemini = () => fromGemini({ ...good, people: 100, budget: 150000 });
+  const { people, budget } = (await understand("100 people, 150000")).body.filters;
+  assert.deepEqual([people, budget], [100, 150000]);
 });
 
 test("Earlier filters are sent, but cleaned first", async () => {

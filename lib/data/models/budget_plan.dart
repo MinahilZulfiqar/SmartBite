@@ -77,6 +77,10 @@ class BudgetResult {
   final BudgetPlan? lowestPlan;
 }
 
+/// A bigger group should call the restaurant. The database has the same limit for
+/// how many people a dish serves.
+const maxPeople = 50;
+
 /// Finds a meal at each restaurant. [now] decides which places are open.
 BudgetResult suggestMeals(
   List<Restaurant> restaurants,

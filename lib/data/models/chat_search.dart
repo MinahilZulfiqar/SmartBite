@@ -57,6 +57,7 @@ class ChatFilters {
 enum ChatResultType {
   notAboutFood, // "hello"
   needsDetails, // "I am hungry"
+  tooManyPeople, // we cannot plan a meal for them
   unknownArea, // we have no restaurants there
   nothingFound,
   overBudget, // see lowestPlan
@@ -107,7 +108,11 @@ class ChatResult {
   }
 
   Map<String, dynamic>? _facts(DateTime now) => switch (type) {
-    ChatResultType.notAboutFood || ChatResultType.needsDetails => null,
+    ChatResultType.notAboutFood ||
+    ChatResultType.needsDetails ||
+    ChatResultType.tooManyPeople => null,
+    // The AI once called a dish price the "lowest budget" here
+    ChatResultType.places when noMealNow => null,
     ChatResultType.unknownArea => {
       'found': 'nothing',
       'reason': 'SmartBite has no restaurants in this area yet',
@@ -145,8 +150,6 @@ class ChatResult {
     },
     ChatResultType.places => {
       'total_found': totalFound,
-      if (noMealNow)
-        'note': 'No meal could be planned for the budget at these places now',
       'restaurants': [
         for (final place in places)
           {
@@ -235,6 +238,9 @@ ChatResult _search(
     return ChatResult(ChatResultType.notAboutFood, filters);
   }
   if (filters.isEmpty) return ChatResult(ChatResultType.needsDetails, filters);
+  if (filters.budget > 0 && filters.people > maxPeople) {
+    return ChatResult(ChatResultType.tooManyPeople, filters);
+  }
 
   // "DHA" also finds "DHA Phase 5"
   final nearby = [

@@ -294,17 +294,17 @@ function cleanFilters(json: Json, message = "") {
       ? Math.min(value as number, max)
       : 0;
 
-  let people = number(json.people, 50); // the app has the same limit
+  const people = number(json.people, 1000); // the app plans for up to 50 and says so
   let budget = number(json.budget, 10_000_000);
   // The budget rules need one amount for everyone. We multiply it here,
   // because AIs make mistakes with numbers.
   if (json.budget_is_per_person === true && budget > 0) {
-    people ||= 1;
+    const eaters = people || 1; // 0 stays 0, so the app can ask how many
     // Sometimes the AI multiplied it already: "700 each" for 3 people came back
     // as 2100. Then the message has 700 in it, but not 2100.
     const amounts = amountsIn(message);
-    const isTotalAlready = !amounts.has(budget) && amounts.has(budget / people);
-    if (!isTotalAlready) budget *= people;
+    const isTotalAlready = !amounts.has(budget) && amounts.has(budget / eaters);
+    if (!isTotalAlready) budget *= eaters;
   }
   const search = text(json.search);
   return {

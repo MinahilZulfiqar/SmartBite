@@ -44,7 +44,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   String? _checkBudget(String? value) {
     final budget = parsePrice(value ?? '');
     return budget == null || budget == 0
-        ? 'Please enter your budget in rupees'
+        ? 'Please enter a whole number, for example 3000'
         : null;
   }
 
@@ -116,6 +116,8 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             child: TextFormField(
               controller: _budget,
               validator: _checkBudget,
+              // The error goes away as soon as the number is right
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               inputFormatters: [LengthLimitingTextInputFormatter(9)],

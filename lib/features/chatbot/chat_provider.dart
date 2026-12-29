@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
 import '../../core/utils/formats.dart';
+import '../../data/models/budget_plan.dart' show maxPeople;
 import '../../data/models/chat_search.dart';
 import '../../data/models/restaurant.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -137,6 +138,9 @@ String ownReply(ChatResult result) {
     ChatResultType.needsDetails =>
       'What would you like to eat? You can also tell me an area or your '
           'total budget.',
+    ChatResultType.tooManyPeople =>
+      'I can plan a meal for up to $maxPeople people. For a bigger group, '
+          'please call the restaurant.',
     ChatResultType.unknownArea =>
       'SmartBite has no restaurants in ${filters.area} yet.',
     ChatResultType.nothingFound =>
@@ -148,8 +152,10 @@ String ownReply(ChatResult result) {
     ChatResultType.meals =>
       'Here is what fits your budget of ${formatRupees(filters.budget)}.',
     ChatResultType.places when result.noMealNow =>
-      'I could not plan a meal for your budget right now, but these places '
-          'match.',
+      result.places.every((place) => place.isOpenAt(DateTime.now()) == false)
+          ? 'These places match, but they are closed right now, so I cannot '
+                'plan a meal for your budget.'
+          : 'These places match, but I could not plan a meal for your budget.',
     ChatResultType.places => 'Here is what I found.',
   };
 }

@@ -142,3 +142,9 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - When the AI cannot write the reply, the app shows the cards with its own text. When both AIs fail or there is no internet, it shows "Try again" and "Open Explore".
 - The AI gets only the main dish and total of each meal, because it repeated everything that the cards show.
 - Tests are in `test/chatbot_test.dart`.
+
+**Hard budget cases (Day 7)**
+- Tested very small budgets, 1 person, 50 people and wrong input ("abc", "3k", "-500", "12.5"), on the budget page and with the real AI. The meals never went over the budget.
+- Fixed on the budget page: the error now explains what to type, and goes away as soon as the number is right.
+- Fixed in the chatbot: more than 50 people gets a clear message instead of a plan for 50. The cards now say "For 4 people within Rs. 3,000", and ask how many people when nobody said it.
+- Found on the phone and fixed: when the places were closed, the AI called a dish price the "lowest budget". The app now writes that answer itself.

@@ -189,9 +189,7 @@ void main() {
       expect(result.type, ChatResultType.places);
       expect(placesOf(result), ['Shut Dera']);
       expect(result.noMealNow, isTrue);
-      final facts = result.factsForAi(now)!;
-      expect(facts['note'], contains('No meal'));
-      expect((facts['restaurants'] as List).single['open_now'], 'no');
+      expect(result.factsForAi(now), isNull); // the app's own text
     });
   });
 

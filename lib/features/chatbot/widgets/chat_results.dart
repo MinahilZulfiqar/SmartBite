@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formats.dart';
 import '../../../core/widgets/restaurant_card.dart';
 import '../../../data/models/chat_search.dart';
 import '../../../data/models/restaurant.dart';
@@ -20,6 +21,7 @@ class ChatResults extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
     final filters = result.filters;
     final filter = RestaurantFilter(
       query: filters.search,
@@ -40,11 +42,31 @@ class ChatResults extends ConsumerWidget {
         if (result.isOtherArea)
           Text(
             'Nothing found in ${filters.area}. Showing other areas.',
-            style: Theme.of(context).textTheme.titleMedium,
+            style: text.titleMedium,
           ),
+        // What the app understood, so people notice when a number is wrong
+        if (result.meals.firstOrNull?.request case final request?) ...[
+          Text(
+            'For ${peopleText(request.people)} within '
+            '${formatRupees(request.budget)}',
+            style: text.titleMedium,
+          ),
+          if (filters.people == 0)
+            Text(
+              'More people? Tell me how many, such as "for 4 people".',
+              style: text.bodySmall,
+            ),
+        ],
         for (final meal in result.meals)
           BudgetPlanCard(plan: meal, now: DateTime.now()),
-        if (result.lowestPlan case final lowest?) placeCard(lowest.restaurant),
+        if (result.lowestPlan case final lowest?) ...[
+          Text(
+            'Lowest budget for ${peopleText(lowest.request.people)}: '
+            '${formatRupees(lowest.total)}',
+            style: text.titleMedium,
+          ),
+          placeCard(lowest.restaurant),
+        ],
         for (final place in result.places) placeCard(place),
         if (result.places.isNotEmpty &&
             result.totalFound > result.places.length)
