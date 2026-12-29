@@ -14,10 +14,20 @@ class OpeningHours {
         index + 1: (open: _minutes(open), close: _minutes(close)),
   });
 
+  /// The same format as the database, for saving.
+  Map<String, dynamic> toJson() => {
+    for (final (index, day) in _dayNames.indexed)
+      if (_days[index + 1] case final hours?)
+        day: {'open': _time(hours.open), 'close': _time(hours.close)},
+  };
+
   static const _dayNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
   // The key is Dart's weekday number: 1 is Monday, 7 is Sunday
   final Map<int, DayHours> _days;
+
+  /// A copy of all open days, for the admin form.
+  Map<int, DayHours> get days => {..._days};
 
   /// True when nobody has added the hours yet.
   bool get isUnknown => _days.isEmpty;
@@ -46,6 +56,11 @@ class OpeningHours {
     }
     return null;
   }
+
+  /// 1410 becomes "23:30".
+  static String _time(int minutes) =>
+      '${'${minutes ~/ 60}'.padLeft(2, '0')}:'
+      '${'${minutes % 60}'.padLeft(2, '0')}';
 
   /// "23:30" becomes 1410.
   static int _minutes(String time) {

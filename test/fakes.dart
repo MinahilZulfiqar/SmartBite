@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/open_link.dart';
+import 'package:smartbite/core/utils/pick_photo.dart';
+import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
+import 'package:smartbite/data/models/restaurant_link.dart';
+import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:smartbite/main.dart';
@@ -21,10 +26,87 @@ class FakeRestaurantRepository implements RestaurantRepository {
   Future<List<Restaurant>> getPublishedRestaurants() => load();
 }
 
+class FakeAdminRepository implements AdminRepository {
+  FakeAdminRepository(this.load);
+
+  Future<List<AdminRestaurant>> Function() load;
+
+  /// How often the admin list was asked for.
+  int loads = 0;
+
+  @override
+  Future<List<AdminRestaurant>> getAllRestaurants() {
+    loads++;
+    return load();
+  }
+
+  /// What the restaurant page shows.
+  AdminRestaurantPage? page;
+
+  /// If set, the next changes fail with this error.
+  Object? error;
+
+  /// If set, only the photo upload fails.
+  Object? photoError;
+
+  /// What the screens changed, in order.
+  final calls = <String>[];
+  RestaurantDetails? savedDetails;
+  RestaurantLink? savedLink;
+
+  void _record(String call) {
+    if (error != null) throw error!;
+    calls.add(call);
+  }
+
+  @override
+  Future<AdminRestaurantPage> getRestaurant(String id) async =>
+      page ?? (throw Exception('no page'));
+
+  @override
+  Future<String> saveDetails(String? id, RestaurantDetails details) async {
+    _record('save $id');
+    savedDetails = details;
+    return id ?? 'new-id';
+  }
+
+  @override
+  Future<void> setPublished(String id, bool isPublished) async =>
+      _record('publish $id $isPublished');
+
+  @override
+  Future<void> deleteRestaurant(String id) async => _record('delete $id');
+
+  @override
+  Future<void> saveCoverPhoto(String id, CoverPhoto photo) async {
+    if (photoError != null) throw photoError!;
+    _record('photo $id ${photo.contentType}');
+  }
+
+  @override
+  Future<void> removeCoverPhoto(String id) async => _record('no photo $id');
+
+  @override
+  Future<void> saveLink(String restaurantId, RestaurantLink link) async {
+    _record('link $restaurantId ${link.id}');
+    savedLink = link;
+  }
+
+  @override
+  Future<void> deleteLink(String linkId) async =>
+      _record('delete link $linkId');
+}
+
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({bool loggedIn = false}) : userId = loggedIn ? '1' : null;
+  FakeAuthRepository({bool loggedIn = false, this.isAdmin = false})
+    : userId = loggedIn ? '1' : null;
 
   final controller = StreamController<AuthChangeEvent>.broadcast();
+
+  final bool isAdmin;
+
+  /// If set, the profile cannot be loaded.
+  Object? profileError;
 
   /// If set, the next actions fail with this error.
   Object? error;
@@ -83,15 +165,19 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Profile> getProfile(String userId) async =>
-      const Profile(fullName: 'Ayesha Khan');
+  Future<Profile> getProfile(String userId) async {
+    if (profileError != null) throw profileError!;
+    return Profile(fullName: 'Ayesha Khan', isAdmin: isAdmin);
+  }
 }
 
 /// The whole app with fake data. By default: logged in, no restaurants.
 Widget testApp({
   FakeRestaurantRepository? restaurants,
   FakeAuthRepository? auth,
+  FakeAdminRepository? admin,
   Future<bool> Function(Uri link)? openLink,
+  Future<Uint8List?> Function()? pickPhoto,
 }) => ProviderScope(
   overrides: [
     restaurantRepositoryProvider.overrideWithValue(
@@ -100,6 +186,10 @@ Widget testApp({
     authRepositoryProvider.overrideWithValue(
       auth ?? FakeAuthRepository(loggedIn: true),
     ),
+    adminRepositoryProvider.overrideWithValue(
+      admin ?? FakeAdminRepository(() async => []),
+    ),
+    pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
   ],

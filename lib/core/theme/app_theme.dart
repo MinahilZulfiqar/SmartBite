@@ -23,6 +23,7 @@ class AppColors {
   // Admin area
   static const adminNavy = Color(0xFF001530);
   static const adminBlue = Color(0xFF00306F);
+  static const adminLight = Color(0xFFE8F0FC); // soft blue labels and icons
 
   // Meaning colours
   static const success = Color(0xFF00612A);
@@ -56,10 +57,27 @@ class AppTheme {
   static final ThemeData user = _build(AppColors.primary);
 
   /// Theme for the admin screens. Same shapes, but navy instead of purple.
-  static final ThemeData admin = _build(AppColors.adminNavy);
+  /// The top bar is navy too, because we have no navy sidebar.
+  static final ThemeData admin = _build(
+    AppColors.adminNavy,
+    softColor: AppColors.adminLight,
+    barColor: AppColors.adminNavy,
+    barTextColor: Colors.white,
+  );
 
-  // Both themes share this method, so they can never drift apart.
-  static ThemeData _build(Color mainColor) {
+  /// The admin login is a little lighter than the other admin screens.
+  static final ThemeData adminLogin = _build(
+    AppColors.adminBlue,
+    softColor: AppColors.adminLight,
+  );
+
+  // All themes share this method, so they can never drift apart.
+  static ThemeData _build(
+    Color mainColor, {
+    Color softColor = AppColors.primaryLight,
+    Color barColor = AppColors.background,
+    Color barTextColor = AppColors.textDark,
+  }) {
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.small),
     );
@@ -75,18 +93,21 @@ class AppTheme {
         onPrimary: Colors.white,
         surface: AppColors.surface,
         onSurface: AppColors.textDark,
-        // Soft purple buttons (FilledButton.tonal), such as "Compare"
-        secondaryContainer: AppColors.primaryLight,
-        onSecondaryContainer: AppColors.primary,
+        // Soft buttons (FilledButton.tonal), such as "Order Online"
+        secondaryContainer: softColor,
+        onSecondaryContainer: mainColor,
         error: AppColors.danger,
       ),
       scaffoldBackgroundColor: AppColors.background,
       textTheme: _textTheme,
       appBarTheme: AppBarThemeData(
-        backgroundColor: AppColors.background,
+        backgroundColor: barColor,
+        foregroundColor: barTextColor,
         scrolledUnderElevation: 0, // keeps the same colour while scrolling
         centerTitle: false,
-        titleTextStyle: _textTheme.headlineMedium,
+        titleTextStyle: _textTheme.headlineMedium?.copyWith(
+          color: barTextColor,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
@@ -131,6 +152,8 @@ class AppTheme {
           side: BorderSide(color: mainColor),
         ),
       ),
+      // White, like the cards. The default is grey.
+      dialogTheme: const DialogThemeData(backgroundColor: AppColors.surface),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
       ),

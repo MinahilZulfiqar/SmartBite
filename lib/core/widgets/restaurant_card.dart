@@ -40,7 +40,10 @@ class RestaurantCard extends StatelessWidget {
               top: 0,
               bottom: 0,
               width: _photoWidth,
-              child: RestaurantPhoto(restaurant: restaurant),
+              child: RestaurantPhoto(
+                category: restaurant.category,
+                url: restaurant.coverImageUrl,
+              ),
             ),
             if (deals.isNotEmpty)
               Positioned(

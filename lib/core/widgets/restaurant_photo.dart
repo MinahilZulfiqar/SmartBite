@@ -1,15 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/models/restaurant.dart';
+import '../../data/models/restaurant.dart' show Category;
 import '../theme/app_theme.dart';
 import 'category_icon.dart';
 
 /// The cover photo. Without a photo, while it loads, or if it cannot load, we
 /// show a light purple box with the category icon.
 class RestaurantPhoto extends StatelessWidget {
-  const RestaurantPhoto({super.key, required this.restaurant, this.height});
+  const RestaurantPhoto({
+    super.key,
+    required this.category,
+    required this.url,
+    this.height,
+  });
 
-  final Restaurant restaurant;
+  final Category category;
+  final String? url; // null = no photo yet
   final double? height; // empty = fill the space it gets
 
   @override
@@ -17,14 +23,10 @@ class RestaurantPhoto extends StatelessWidget {
     final placeholder = ColoredBox(
       color: AppColors.primaryLight,
       child: Center(
-        child: Icon(
-          categoryIcon(restaurant.category),
-          size: 48,
-          color: AppColors.primary,
-        ),
+        child: Icon(categoryIcon(category), size: 48, color: AppColors.primary),
       ),
     );
-    final url = restaurant.coverImageUrl;
+    final url = this.url;
 
     return SizedBox(
       height: height,

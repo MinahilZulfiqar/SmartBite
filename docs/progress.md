@@ -69,6 +69,16 @@
 - `flutter analyze` shows no issues and all 87 tests pass. Checked the new screens on the phone.
 - Pushed Day 2 and Day 3 to GitHub.
 - Wrote `supabase/migrations/20261229140000_add_drink_sizes_and_photo_bucket.sql`: small, medium and large portions, and a public `photos` bucket (JPEG, PNG and WebP, max 5 MB) that only admins can change. 33 checks passed on a temporary local database. Run on Supabase. Also added the three portions to `Portion` in `lib/data/models/menu.dart`. All 88 tests pass. An older app version cannot read the new sizes, so install the new one first.
+- Started Day 4. Built the admin login (`/login/admin`, from "Platform administrator? Log in here") and the admin dashboard (`/admin`) in `lib/features/admin/`, with real totals for all, published and draft restaurants.
+- `AdminGate` stands in front of every admin page and checks the role. Guests go to the admin login, and normal users see "Administrators only". Row Level Security in the database is the real protection.
+- Profile shows "Platform administration" only to admins.
+- Drafts are read only by `AdminRepository`. Home and Explore use `RestaurantRepository`, which asks for published restaurants only. `test/drafts_test.dart` protects this.
+- `flutter analyze` shows no issues and all 101 tests pass. The admin pages are not checked on the phone with the real admin account yet.
+- Built the admin restaurants: list with search and status, a page for each restaurant (`admin_restaurant_screen.dart`), and one form to add and edit (`restaurant_form_screen.dart`). New restaurants are drafts because the database makes them drafts.
+- The form has details, opening hours (same every day, or each day), availability, cover photo and map coordinates. The checks are in `lib/features/admin/form_checks.dart`.
+- Photos: added the `image_picker` package. It makes a photo at most 1600 pixels wide and high before the upload. Each restaurant has its own folder in the `photos` bucket, and old photos are deleted.
+- Delete first says what will be lost: dishes, deals, links, photo, reviews and favourites.
+- Checked saving, publishing and deleting on a temporary local database: 16 checks passed. All 125 app tests pass and the Android build works. Real photo uploads are not checked yet.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -81,11 +91,10 @@
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
+| 4 | Admin: restaurants, menus, deals | Started: login, dashboard and restaurants are built |
 
-**Next step: Day 4, admin screens (not started)**
-1. An admin entry in Profile that only admins can see, and a list of all restaurants with their draft or published status.
-2. Forms to add, edit, publish and delete restaurants, then their links, menus and deals.
-   - Order links: let the admin choose "Restaurant website" or type the name of a delivery app, because the app looks for the word "website" in the label.
+**Next step: Day 4, the other admin screens**
+1. Forms for menus and dishes, then for deals. They get their own cards on the admin page of a restaurant.
    - Show the check date of each price, because the public pages show only one label for the whole menu.
 
 **Still to check**

@@ -173,6 +173,17 @@ Apply each one when we build that screen, not before.
   - Search looks in the whole menu, so it goes back to the "All" tab.
   - A dish with more portions is shown once, with one price line for each portion.
   - Dishes that are not available are hidden.
+- Admin login and dashboard (built):
+  - A menu button in the navy top bar replaces the sidebar. It has "Back to the app" and "Log out" for now.
+  - Three real totals: All restaurants, Published and Draft. No growth numbers or "Healthy" label, because we do not measure them.
+  - "Recently added" shows the four newest restaurants with their status, instead of owner names.
+  - No notification bell.
+  - The admin login says "restaurants, menus and deals" and not "users", because admins do not manage users in the app.
+- Admin restaurants (built):
+  - Tap a card in the list to open one page with the status, details and links of that restaurant. Edit, publish and delete are there, not on every card.
+  - "Draft" instead of "Pending", and "Published" instead of "Active".
+  - The form opens on its own page with one Save button at the bottom, instead of a pencil next to every line.
+  - Links are saved one by one: "Restaurant website", or a typed app name.
 
 ## Folder structure
 

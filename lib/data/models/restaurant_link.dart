@@ -4,14 +4,18 @@ class RestaurantLink {
     required this.type,
     required this.label,
     required this.url,
+    this.id,
   });
 
   factory RestaurantLink.fromJson(Map<String, dynamic> json) => RestaurantLink(
     type: LinkType.values.byName(json['link_type'] as String),
     label: json['label'] as String,
     url: json['url'] as String,
+    id: json['id'] as String?,
   );
 
+  /// Only loaded in the admin area, to edit or delete the link.
+  final String? id;
   final LinkType type;
   final String label; // for example "Restaurant website"
   final String url;

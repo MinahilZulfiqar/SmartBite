@@ -62,7 +62,7 @@ class AuthRepository {
   Future<Profile> getProfile(String userId) async {
     final row = await _client
         .from('profiles')
-        .select('full_name')
+        .select('full_name, role')
         .eq('id', userId)
         .single()
         .timeout(const Duration(seconds: 15));

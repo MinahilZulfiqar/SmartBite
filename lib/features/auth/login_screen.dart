@@ -126,6 +126,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: () => context.go(AppRoutes.home),
                   child: const Text('Continue as guest'),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text('Platform administrator?', style: muted),
+                    TextButton(
+                      onPressed: () => context.go(AppRoutes.adminLogin),
+                      child: const Text('Log in here'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

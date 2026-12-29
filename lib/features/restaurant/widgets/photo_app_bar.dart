@@ -29,7 +29,10 @@ class PhotoAppBar extends StatelessWidget {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            RestaurantPhoto(restaurant: restaurant),
+            RestaurantPhoto(
+              category: restaurant.category,
+              url: restaurant.coverImageUrl,
+            ),
             // Light fade, so the dark time and battery icons stay readable
             if (hasPhoto)
               const DecoratedBox(

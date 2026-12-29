@@ -3,6 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 import '../../data/repositories/auth_repository.dart';
+import '../../features/admin/admin_dashboard_screen.dart';
+import '../../features/admin/admin_gate.dart';
+import '../../features/admin/admin_login_screen.dart';
+import '../../features/admin/admin_restaurant_screen.dart';
+import '../../features/admin/admin_restaurants_screen.dart';
+import '../../features/admin/restaurant_form_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/new_password_screen.dart';
@@ -29,6 +35,12 @@ class AppRoutes {
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
   static const newPassword = '/new-password';
+  static const adminLogin = '/login/admin';
+  static const admin = '/admin'; // every admin page starts with this
+  static const adminRestaurants = '/admin/restaurants';
+  static const adminNewRestaurant = '/admin/restaurants/new';
+  static String adminRestaurant(String id) => '/admin/restaurants/$id';
+  static String adminEditRestaurant(String id) => '/admin/restaurants/$id/edit';
   static String restaurant(String id) => '/restaurant/$id';
   static String menu(String id) => '/restaurant/$id/menu';
 }
@@ -52,12 +64,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       final page = state.matchedLocation;
       if (isLoggedIn && guestPages.contains(page)) return AppRoutes.home;
       if (!isLoggedIn && page == AppRoutes.newPassword) return AppRoutes.login;
+      // Here we only check the login. AdminGate checks the role.
+      if (isLoggedIn && page == AppRoutes.adminLogin) return AppRoutes.admin;
+      if (!isLoggedIn && page.startsWith(AppRoutes.admin)) {
+        return AppRoutes.adminLogin;
+      }
       return null;
     },
     routes: [
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
+        routes: [
+          // Inside login, so the phone's back button returns to the user login
+          GoRoute(
+            path: 'admin',
+            builder: (context, state) => const AdminLoginScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.signUp,
@@ -86,6 +110,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.menu(':id'),
         builder: (context, state) =>
             MenuScreen(restaurantId: state.pathParameters['id']!),
+      ),
+      // Put every admin page in here, so AdminGate protects all of them.
+      ShellRoute(
+        builder: (context, state, child) => AdminGate(child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.admin,
+            builder: (context, state) => const AdminDashboardScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.adminRestaurants,
+            builder: (context, state) => const AdminRestaurantsScreen(),
+          ),
+          // "new" must come before ":id", or it would be read as an id
+          GoRoute(
+            path: AppRoutes.adminNewRestaurant,
+            builder: (context, state) => const RestaurantFormScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.adminRestaurant(':id'),
+            builder: (context, state) => AdminRestaurantScreen(
+              restaurantId: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.adminEditRestaurant(':id'),
+            builder: (context, state) =>
+                RestaurantFormScreen(restaurantId: state.pathParameters['id']!),
+          ),
+        ],
       ),
       // Each branch is one bottom tab. "indexedStack" keeps every tab alive,
       // so a tab remembers its scroll position when you come back to it.

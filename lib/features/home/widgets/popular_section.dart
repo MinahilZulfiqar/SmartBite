@@ -64,7 +64,11 @@ class _PopularCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                RestaurantPhoto(restaurant: restaurant, height: 120),
+                RestaurantPhoto(
+                  category: restaurant.category,
+                  url: restaurant.coverImageUrl,
+                  height: 120,
+                ),
                 if (deals.isNotEmpty)
                   Positioned(
                     left: AppSpacing.sm,

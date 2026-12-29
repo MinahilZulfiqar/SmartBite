@@ -23,6 +23,8 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Purple in the app, navy in the admin area
+    final colors = Theme.of(context).colorScheme;
 
     return Center(
       // Scrolls if the phone uses very large text
@@ -32,8 +34,8 @@ class EmptyState extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 40,
-              backgroundColor: AppColors.primaryLight,
-              child: Icon(icon, size: 36, color: AppColors.primary),
+              backgroundColor: colors.secondaryContainer,
+              child: Icon(icon, size: 36, color: colors.onSecondaryContainer),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(title, style: text.titleLarge, textAlign: TextAlign.center),
