@@ -38,7 +38,7 @@
 | Gradle cache | `D:\develop\gradle-cache` |
 | Flutter packages | `D:\develop\pub-cache` |
 
-## 29 December 2026 - Logo and account test, then Day 2 and Day 3
+## 29 December 2026 - Logo and account test, then Day 2, Day 3 and Day 4
 
 **Done**
 - Made `logo.png` (S on a purple circle) and `logo_white.png` (white S, transparent) from `logo_white.jpeg`. The original JPEG files are kept, but are not packed into the app.
@@ -73,7 +73,7 @@
 - `AdminGate` stands in front of every admin page and checks the role. Guests go to the admin login, and normal users see "Administrators only". Row Level Security in the database is the real protection.
 - Profile shows "Platform administration" only to admins.
 - Drafts are read only by `AdminRepository`. Home and Explore use `RestaurantRepository`, which asks for published restaurants only. `test/drafts_test.dart` protects this.
-- `flutter analyze` shows no issues and all 101 tests pass. The admin pages are not checked on the phone with the real admin account yet.
+- `flutter analyze` shows no issues and all 101 tests pass.
 - Built the admin restaurants: list with search and status, a page for each restaurant (`admin_restaurant_screen.dart`), and one form to add and edit (`restaurant_form_screen.dart`). New restaurants are drafts because the database makes them drafts.
 - The form has details, opening hours (same every day, or each day), availability, cover photo and map coordinates. The checks are in `lib/features/admin/form_checks.dart`.
 - Photos: added the `image_picker` package. It makes a photo at most 1600 pixels wide and high before the upload. Each restaurant has its own folder in the `photos` bucket, and old photos are deleted.
@@ -92,6 +92,8 @@
 - All admin forms ask "Leave without saving?" after a change, with the phone's back button and the arrow at the top. The link form did not ask before, so typed links could be lost. Fixed.
 - `flutter analyze` shows no issues and all 169 tests pass. The new version is installed on the phone and starts without errors.
 - Dish photos now show on the full menu and the restaurant page (`lib/features/restaurant/widgets/dish_photo.dart`): small beside the name, and a tap opens the whole photo with zoom. Dishes without a photo look the same as before. `flutter analyze` shows no issues and all 171 tests pass. Not checked with a real uploaded photo yet.
+- Combos with a fixed price, such as "Grub Box 1 for Rs. 740", can be added as dishes in a section like "Deals & Combos", because our deals have no price. A deal is for an offer with an end date.
+- Pushed Day 4 and the dish photos to GitHub.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -104,15 +106,16 @@
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
-| 4 | Admin: restaurants, menus, deals | Built and tested, last check by hand on the phone |
+| 4 | Admin: restaurants, menus, deals | Built and tested. Saving on the phone is still to check |
 
-**Next step: Day 5**
-1. Save and delete something in each admin page on the phone.
-2. Compare restaurants, then budget suggestions.
+**Next step**
+1. Finish the phone checks below.
+2. Start Day 5: compare two or more restaurants, then budget suggestions. Not started yet.
 
-**Still to check**
-- Saving on the phone with the real admin account: restaurant, dish, deal, link and a real photo upload.
-- Opening the admin pages on the phone with a real normal account.
+**Still to check on the phone**
+- With the real admin account, on a draft restaurant: save and delete a restaurant, dish, deal and link.
+- Add a real photo to a dish. This is the first real upload. It should show on the restaurant page and the full menu, and open bigger with a tap.
+- With a real normal account: Profile should not show "Platform administration".
 - "Call to Book" on a real phone. No sample restaurant has only a phone number, so only the tests cover it.
 
 **Later**
