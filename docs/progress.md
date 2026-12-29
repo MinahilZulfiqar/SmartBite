@@ -38,7 +38,7 @@
 | Gradle cache | `D:\develop\gradle-cache` |
 | Flutter packages | `D:\develop\pub-cache` |
 
-## 29 December 2026 - Logo, splash and account test
+## 29 December 2026 - Logo and account test, then Day 2 and Day 3
 
 **Done**
 - Made `logo.png` (S on a purple circle) and `logo_white.png` (white S, transparent) from `logo_white.jpeg`. The original JPEG files are kept, but are not packed into the app.
@@ -60,11 +60,14 @@
 - Added discount codes: `supabase/migrations/20261229130000_add_promo_codes.sql`. Run on Supabase.
 - Finished the Explore design: restaurant cards, number of results, quick chips (All, Open now, With deals and categories) and a filter sheet for price, cuisine and area.
 - "Open now" uses the opening hours and the phone's time, also for places that close after midnight. The logic is in `lib/data/models/opening_hours.dart`.
-- Started Day 3. The restaurant page (`lib/features/restaurant/`) shows the photo, details, today's hours, phone, reported availability, active deals, a few dishes and one small price status label for the whole menu.
+- Built the restaurant page. It is in `lib/features/restaurant/` and shows the photo, details, today's hours, phone, reported availability, active deals, a few dishes and one small price status label for the whole menu.
 - Built the full menu page (`lib/features/restaurant/menu_screen.dart`): category tabs, search, and each dish with its description, portions and prices.
 - Added "Order Online", "Book a Table" and "Call to Book" (`lib/features/restaurant/widgets/link_buttons.dart`). They open outside the app with the `url_launcher` package. A message shows if a link does not open.
 - Changed the price rule: Verified for 3 months, then Verification Due, then Unverified after 4 months.
-- Added pull to refresh on Home and Explore. If it fails, the old list stays and a message shows.
+- Updated the sample data (`supabase/seed.sql`): every published dish has a description, and the restaurants show all three price labels. Run on Supabase.
+- Added pull to refresh on Home, Explore, the restaurant page and the menu page. If it fails, the old list stays and a message shows.
+- `flutter analyze` shows no issues and all 87 tests pass. Checked the new screens on the phone.
+- Pushed Day 2 and Day 3 to GitHub.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -78,10 +81,17 @@
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
 
-**Next step**
-1. Start Day 4 with the admin screens: restaurants, menus and deals. For order links, let the admin choose "Restaurant website" or type the name of a delivery app, because the app uses the word "website" in the label.
+**Next step: Day 4, admin screens (not started)**
+1. An admin entry in Profile that only admins can see, and a list of all restaurants with their draft or published status.
+2. Forms to add, edit, publish and delete restaurants, then their links, menus and deals.
+   - Order links: let the admin choose "Restaurant website" or type the name of a delivery app, because the app looks for the word "website" in the label.
+   - Show the check date of each price, because the public pages show only one label for the whole menu.
+
+**Still to check**
+- "Call to Book" on a real phone. No sample restaurant has only a phone number, so only the tests cover it.
 
 **Later**
+- On the day of the demo: run `supabase/seed.sql` again, so the sample deals are active and the price dates are fresh.
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
 - Choose the font.
 - Ask restaurants for real SB Special discount codes.
