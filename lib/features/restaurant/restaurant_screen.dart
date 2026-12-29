@@ -5,6 +5,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pull_to_refresh.dart';
 import '../../data/models/restaurant.dart';
+import '../compare/widgets/compare_button.dart';
 import 'widgets/dish_preview.dart';
 import 'widgets/link_buttons.dart';
 import 'widgets/photo_app_bar.dart';
@@ -35,9 +36,7 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       // Always visible, so people do not have to scroll to find the menu
-      bottomNavigationBar: restaurant.availableItems.isEmpty
-          ? null
-          : _MenuButton(restaurant: restaurant),
+      bottomNavigationBar: _BottomButtons(restaurant: restaurant),
       body: PullToRefresh(
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -71,13 +70,24 @@ class _Details extends StatelessWidget {
   }
 }
 
-class _MenuButton extends StatelessWidget {
-  const _MenuButton({required this.restaurant});
+/// "Compare" and "View full menu". The menu button needs dishes.
+class _BottomButtons extends StatelessWidget {
+  const _BottomButtons({required this.restaurant});
 
   final Restaurant restaurant;
 
   @override
   Widget build(BuildContext context) {
+    final compareButton = CompareButton(restaurant: restaurant);
+    final menuButton = restaurant.availableItems.isEmpty
+        ? null
+        : FilledButton(
+            onPressed: () => context.push(AppRoutes.menu(restaurant.id)),
+            child: const Text('View full menu'),
+          );
+    // With very large text, two buttons do not fit next to each other
+    final isLargeText = MediaQuery.textScalerOf(context).scale(16) > 22;
+
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -86,10 +96,20 @@ class _MenuButton extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.all(AppSpacing.md),
-        child: FilledButton(
-          onPressed: () => context.push(AppRoutes.menu(restaurant.id)),
-          child: const Text('View full menu'),
-        ),
+        child: isLargeText || menuButton == null
+            ? Column(
+                mainAxisSize: MainAxisSize.min, // only as tall as the buttons
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: [?menuButton, compareButton],
+              )
+            : Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Expanded(flex: 2, child: compareButton),
+                  Expanded(flex: 3, child: menuButton), // the main button
+                ],
+              ),
       ),
     );
   }

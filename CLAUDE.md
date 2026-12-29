@@ -45,7 +45,7 @@ Check current docs for package versions and AI model names instead of relying on
 4. Restaurant page: details, hours, phone, deals, full menu, price status
 5. Order Online and Book a Table links that open outside the app
 6. Admin: add, edit, delete and publish restaurants, menus, deals and links
-7. Compare two or more restaurants
+7. Compare two restaurants
 8. Budget suggestions from total budget and number of people
 9. AI chatbot
 10. Offline browsing
@@ -167,7 +167,14 @@ Apply each one when we build that screen, not before.
   - "From the menu" instead of "Popular dishes", because we cannot measure popular. It shows one dish from each menu section, at most five.
   - Dishes are a list instead of photo cards, because a list is easier to scan. A dish with a photo shows it small beside the name, and a tap opens the whole photo. Dishes without a photo have no empty box. There is one small price status label under the "From the menu" heading, next to the prices, instead of a big box, and no label on each dish: "Prices verified • Updated 2 days ago" (light purple) only when every price is verified, "Prices unverified" (light red) when every price is unverified, and "Verification due" (light orange) for everything in between.
   - The photo area is smaller when there is no photo.
-  - No Compare button until we build Compare. "View full menu" uses the whole width at the bottom.
+  - "Compare" is at the bottom beside "View full menu". It changes to "Added", and a second tap removes the restaurant.
+- Compare (built):
+  - Two restaurants, not more, because three columns make the text too small.
+  - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (no reviews yet) and no distance (we do not use the phone's location).
+  - "Lowest price" on the lower typical dish price, instead of "Best value" and "Affordability", because those are opinions. No label when both prices are the same.
+  - A note says that prices are not an exact match when the categories are different.
+  - Labels are above the values, and each restaurant has its own "View" button.
+  - The choices are forgotten when the app closes.
 - Full menu page (built, it has no mockup):
   - Opens from "View full menu". Category tabs use the same chips as Explore and stay on screen while scrolling.
   - Search looks in the whole menu, so it goes back to the "All" tab.

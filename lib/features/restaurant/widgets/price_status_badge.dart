@@ -8,9 +8,14 @@ import '../../../data/models/menu.dart';
 /// Small label that says if the menu prices were checked. There is one for the
 /// whole menu, on the public pages and in the admin area.
 class PriceStatusBadge extends StatelessWidget {
-  const PriceStatusBadge({super.key, required this.items});
+  const PriceStatusBadge({
+    super.key,
+    required this.items,
+    this.isShort = false,
+  });
 
   final Iterable<MenuItem> items; // only dishes that people can order
+  final bool isShort; // for narrow places, such as the Compare page
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +26,9 @@ class PriceStatusBadge extends StatelessWidget {
     return switch (status) {
       PriceStatus.verified => Pill(
         icon: Icons.check_circle,
-        label: 'Prices verified • ${lastUpdateText(items, now)}',
+        label: isShort
+            ? 'Verified'
+            : 'Prices verified • ${lastUpdateText(items, now)}',
         color: AppColors.primary,
         background: AppColors.primaryLight,
       ),
@@ -31,9 +38,9 @@ class PriceStatusBadge extends StatelessWidget {
         color: AppColors.warning,
         background: AppColors.orangeLight,
       ),
-      PriceStatus.unverified => const Pill(
+      PriceStatus.unverified => Pill(
         icon: Icons.error_outline,
-        label: 'Prices unverified',
+        label: isShort ? 'Unverified' : 'Prices unverified',
         color: AppColors.danger,
         background: AppColors.dangerLight,
       ),

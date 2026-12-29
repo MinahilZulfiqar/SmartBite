@@ -38,7 +38,7 @@
 | Gradle cache | `D:\develop\gradle-cache` |
 | Flutter packages | `D:\develop\pub-cache` |
 
-## 29 December 2026 - Logo and account test, then Day 2, Day 3 and Day 4
+## 29 December 2026 - Logo and account test, then Day 2 to Day 4, and Compare
 
 **Done**
 - Made `logo.png` (S on a purple circle) and `logo_white.png` (white S, transparent) from `logo_white.jpeg`. The original JPEG files are kept, but are not packed into the app.
@@ -94,6 +94,8 @@
 - Dish photos now show on the full menu and the restaurant page (`lib/features/restaurant/widgets/dish_photo.dart`): small beside the name, and a tap opens the whole photo with zoom. Dishes without a photo look the same as before. `flutter analyze` shows no issues and all 171 tests pass. Not checked with a real uploaded photo yet.
 - Combos with a fixed price, such as "Grub Box 1 for Rs. 740", can be added as dishes in a section like "Deals & Combos", because our deals have no price. A deal is for an offer with an end date.
 - Pushed Day 4 and the dish photos to GitHub.
+- Started Day 5. Built Compare in `lib/features/compare/`: choose two restaurants in the Compare tab or with the "Compare" button on a restaurant page, and see their prices, deals, opening status and area side by side. It uses the restaurants that are already loaded, so there is no database change.
+- Decided to compare only two restaurants, not three. `flutter analyze` shows no issues and all 179 tests pass. Checked in a browser with the real data, not on the phone yet.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -107,14 +109,16 @@
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals | Built and tested. Saving on the phone is still to check |
+| 5 | Compare and budget suggestions | Compare is built and tested. Budget is next |
 
 **Next step**
 1. Finish the phone checks below.
-2. Start Day 5: compare two or more restaurants, then budget suggestions. Not started yet.
+2. Budget suggestions, the second part of Day 5.
 
 **Still to check on the phone**
 - With the real admin account, on a draft restaurant: save and delete a restaurant, dish, deal and link.
 - Add a real photo to a dish. This is the first real upload. It should show on the restaurant page and the full menu, and open bigger with a tap.
+- Compare: choose two restaurants, in the tab and from a restaurant page.
 - With a real normal account: Profile should not show "Platform administration".
 - "Call to Book" on a real phone. No sample restaurant has only a phone number, so only the tests cover it.
 

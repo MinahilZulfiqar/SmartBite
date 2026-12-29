@@ -112,6 +112,8 @@ class Restaurant {
   /// The cheapest available dish, for "From Rs. 350". Null without dishes.
   int? get lowestPrice => _sortedPrices.firstOrNull;
 
+  int? get highestPrice => _sortedPrices.lastOrNull;
+
   /// The middle price when all available dishes are sorted by price. We do not
   /// use the cheapest one, because a Rs 90 naan would make every place look
   /// cheap. It is null when there are no dishes.
