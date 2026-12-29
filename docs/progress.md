@@ -98,7 +98,9 @@
 - Decided to compare only two restaurants, not three. `flutter analyze` shows no issues and all 179 tests pass. Checked in a browser with the real data, not on the phone yet.
 
 **Problems we fixed**
-- Searching "burger" did not find Grub Shack, because Explore looked only at dish names. It now also looks at the section and description of dishes, and "burgers" finds "burger" (`lib/core/utils/search_text.dart`). Dishes that are not available no longer count. All 180 tests pass.
+- Searching "burger" did not find Grub Shack, because Explore looked only at dish names. It now also looks at the section and description of dishes, and "burgers" finds "burger" (`lib/core/utils/search_text.dart`). Dishes that are not available no longer count.
+- More search problems, found by trying about 40 searches on the real data. "latte" found "platter", "ice cream" found iced coffee and creamy pasta, and "grubshack" or "cheeseburger" found nothing. Now a word must start like the search word, all food words must be about the same dish, spaces do not matter, and one wrong letter is accepted when nothing exact is found ("kebab" finds "kabab"). A wrong guess is still possible: "stake" finds "shake".
+- Old filters could hide a search. A search from Home now starts without filters, and Explore says "Hidden by your filters" with a button to remove them. All 184 tests pass.
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
 - "Too many tries" on password reset: Supabase's built-in email service sends only 2 emails per hour for the whole project, and only to people in the project team.
 

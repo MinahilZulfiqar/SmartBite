@@ -64,10 +64,18 @@ class RestaurantFilter {
 
   /// The restaurants that match everything. [now] decides which deals are
   /// active and which places are open.
-  List<Restaurant> apply(List<Restaurant> restaurants, DateTime now) =>
-      restaurants.where((restaurant) => _matches(restaurant, now)).toList();
+  List<Restaurant> apply(List<Restaurant> restaurants, DateTime now) {
+    var found = restaurants.where((r) => _matchesQuery(r)).toList();
+    // Only when nothing is found, look for similar words
+    if (found.isEmpty) {
+      found = restaurants
+          .where((r) => _matchesQuery(r, allowSimilar: true))
+          .toList();
+    }
+    return found.where((r) => _matchesFilters(r, now)).toList();
+  }
 
-  bool _matches(Restaurant restaurant, DateTime now) {
+  bool _matchesFilters(Restaurant restaurant, DateTime now) {
     if (categories.isNotEmpty && !categories.contains(restaurant.category)) {
       return false;
     }
@@ -82,29 +90,41 @@ class RestaurantFilter {
     }
     if (onlyWithDeals && restaurant.activeDeals(now).isEmpty) return false;
     // Unknown hours do not count as open
-    if (onlyOpen && restaurant.isOpenAt(now) != true) return false;
-    return _matchesQuery(restaurant);
+    return !onlyOpen || restaurant.isOpenAt(now) == true;
   }
 
-  /// Every word must be found somewhere, so "karahi fort road" finds a
-  /// restaurant on Fort Road that sells karahi.
-  bool _matchesQuery(Restaurant restaurant) {
-    final searchable = [
+  /// Words can be about the place or about a dish, so "karahi fort road"
+  /// finds a restaurant on Fort Road that sells karahi.
+  bool _matchesQuery(Restaurant restaurant, {bool allowSimilar = false}) {
+    final place = [
       restaurant.name,
       restaurant.category.label,
       restaurant.area,
+      restaurant.address ?? '',
       ...restaurant.cuisines,
-      // The section and description too, because a burger can have a name
-      // without the word "burger". Only dishes that people can order.
-      for (final menu in restaurant.menus)
-        for (final item in menu.items)
-          if (item.isAvailable) ...[
-            item.name,
-            item.section ?? menu.name,
-            item.description ?? '',
-          ],
     ].join(' ');
-    return matchesSearch(query, searchable);
+    if (matchesSearch(query, place, allowSimilar: allowSimilar)) return true;
+
+    final placeWords = wordsOf(place);
+    final dishQuery = searchWordsOf(query)
+        .where((word) => !hasWord(placeWords, word, allowSimilar: allowSimilar))
+        .join(' ');
+    // All other words must be about the same dish. Otherwise "ice cream" would
+    // find iced coffee and a creamy pasta.
+    for (final menu in restaurant.menus) {
+      for (final dish in menu.items) {
+        if (!dish.isAvailable) continue; // people cannot order it now
+        // The section and description too, because a burger can have a name
+        // without the word "burger"
+        final text =
+            '${dish.name} ${dish.section ?? menu.name} '
+            '${dish.description ?? ''}';
+        if (matchesSearch(dishQuery, text, allowSimilar: allowSimilar)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 }
 

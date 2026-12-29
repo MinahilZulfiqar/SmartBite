@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/search_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/restaurant_photo.dart';
 import '../../data/models/admin_restaurant.dart';
@@ -32,11 +33,9 @@ class _AdminRestaurantsScreenState
   }
 
   bool _matches(AdminRestaurant restaurant) {
-    final words = _search.text.toLowerCase().split(' ');
     final text =
-        '${restaurant.name} ${restaurant.area} ${restaurant.category.label}'
-            .toLowerCase();
-    return words.every(text.contains) &&
+        '${restaurant.name} ${restaurant.area} ${restaurant.category.label}';
+    return matchesSearch(_search.text, text) &&
         (_published == null || restaurant.isPublished == _published);
   }
 

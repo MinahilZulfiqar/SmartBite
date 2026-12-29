@@ -7,6 +7,7 @@ import '../../core/widgets/pull_to_refresh.dart';
 import '../../core/widgets/restaurant_card.dart';
 import '../../core/widgets/restaurants_loader.dart';
 import '../../data/models/restaurant.dart';
+import '../../data/models/restaurant_filter.dart';
 import '../../data/repositories/restaurant_repository.dart';
 import 'explore_provider.dart';
 import 'widgets/explore_search_field.dart';
@@ -102,11 +103,28 @@ class _Results extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final results = ref
-        .watch(exploreFilterProvider)
-        .apply(restaurants, DateTime.now());
+    final filter = ref.watch(exploreFilterProvider);
+    final now = DateTime.now();
+    final results = filter.apply(restaurants, now);
 
     if (results.isEmpty) {
+      // The search may be fine, and only the filters hide the results
+      final hidden = RestaurantFilter(query: filter.query)
+          .apply(restaurants, now)
+          .length;
+      if (filter.query.trim().isNotEmpty && hidden > 0) {
+        return EmptyState(
+          icon: Icons.filter_list_off,
+          title: 'Hidden by your filters',
+          message: hidden == 1
+              ? '1 restaurant matches your search, but not your filters.'
+              : '$hidden restaurants match your search, but not your filters.',
+          action: FilledButton(
+            onPressed: ref.read(exploreFilterProvider.notifier).clearFilters,
+            child: const Text('Remove filters'),
+          ),
+        );
+      }
       return EmptyState(
         icon: Icons.search_off,
         title: 'Nothing found',

@@ -16,6 +16,8 @@ class HomeSearchBar extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     void openSearch() {
+      // Starts fresh, so old filters do not hide what people search for
+      ref.read(exploreFilterProvider.notifier).clear();
       context.go(AppRoutes.explore);
       // Wait until Explore is on screen, then open its keyboard
       final focusNode = ref.read(exploreSearchFocusProvider);

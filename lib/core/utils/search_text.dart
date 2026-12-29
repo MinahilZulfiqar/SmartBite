@@ -1,14 +1,72 @@
-/// True when every word of [query] is somewhere in [text]. Big and small
-/// letters are the same, and an empty query matches everything.
-bool matchesSearch(String query, String text) {
-  final lowerText = text.toLowerCase();
-  final words = query.toLowerCase().split(RegExp(r'\s+'));
-  return words.every((word) {
-    if (lowerText.contains(word)) return true;
-    // "burgers" also finds "burger". The word must end there, or "fries"
-    // would find "fried".
-    if (word.length < 4 || !word.endsWith('s')) return false;
-    final single = RegExp.escape(word.substring(0, word.length - 1));
-    return lowerText.contains(RegExp('$single(?![a-z])'));
-  });
+// The search rules. Explore, the menu page and the admin lists all use them.
+
+/// Words that say nothing about the food, such as in "restaurants in Gulberg".
+const _ignored = {
+  'a', 'and', 'food', 'in', 'near', 'of', 'place', 'places', //
+  'restaurant', 'restaurants', 'the', 'with',
+};
+
+/// "Grub-Shack, Café" becomes grub, shack, cafe.
+List<String> wordsOf(String text) => text
+    .toLowerCase()
+    .replaceAll(RegExp('[éèê]'), 'e')
+    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)) // not a letter or number
+    .where((word) => word.isNotEmpty)
+    .toList();
+
+/// The words that people really search for.
+List<String> searchWordsOf(String query) =>
+    wordsOf(query).where((word) => !_ignored.contains(word)).toList();
+
+/// Is [search] one of the [words], or the start of one? So "burg" finds
+/// "burger", but "latte" does not find "platter".
+///
+/// [allowSimilar] also accepts one wrong, missing or extra letter, and
+/// "milkshake" for "shake".
+bool hasWord(List<String> words, String search, {bool allowSimilar = false}) {
+  for (var i = 0; i < words.length; i++) {
+    if (words[i].startsWith(search)) return true;
+    // "burgers" also finds "burger", and "sandwiches" finds "sandwich"
+    if (search == '${words[i]}s' || search == '${words[i]}es') return true;
+    // Written without a space: "grubshack" finds "grub shack"
+    if (search.startsWith(words[i]) &&
+        i + 1 < words.length &&
+        '${words[i]}${words[i + 1]}'.startsWith(search)) {
+      return true;
+    }
+    if (allowSimilar &&
+        (_isTypo(search, words[i]) ||
+            words[i].length > 3 && search.endsWith(words[i]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// True when every word of [query] is in [text]. An empty query matches
+/// everything.
+bool matchesSearch(String query, String text, {bool allowSimilar = false}) {
+  final search = searchWordsOf(query);
+  final words = wordsOf(text);
+  return search.every(
+        (word) => hasWord(words, word, allowSimilar: allowSimilar),
+      ) ||
+      hasWord(words, search.join()); // "cheese cake" finds "cheesecake"
+}
+
+/// One letter is different: "burgr" and "burger", or "kebab" and "kabab". The
+/// first and last letters must be the same, or "fries" would find "fried".
+bool _isTypo(String a, String b) {
+  final (short, long) = a.length <= b.length ? (a, b) : (b, a);
+  if (short.length < 4 || long.length - short.length > 1) return false;
+  if (a[0] != b[0] || a[a.length - 1] != b[b.length - 1]) return false;
+
+  var i = 0;
+  while (i < short.length && short[i] == long[i]) {
+    i++;
+  }
+  // After the first difference, the rest must be the same
+  final restOfShort = short.length == long.length ? i + 1 : i;
+  return i == short.length ||
+      short.substring(restOfShort) == long.substring(i + 1);
 }

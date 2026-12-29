@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/search_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../data/models/admin_menu.dart';
 import '../../data/repositories/admin_repository.dart';
@@ -30,11 +31,8 @@ class _AdminMenuScreenState extends ConsumerState<AdminMenuScreen> {
     super.dispose();
   }
 
-  bool _matches(AdminDish dish) {
-    final words = _search.text.toLowerCase().split(' ');
-    final text = '${dish.name} ${dish.section ?? ''}'.toLowerCase();
-    return words.every(text.contains);
-  }
+  bool _matches(AdminDish dish) =>
+      matchesSearch(_search.text, '${dish.name} ${dish.section ?? ''}');
 
   @override
   Widget build(BuildContext context) {
