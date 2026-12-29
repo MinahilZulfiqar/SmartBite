@@ -1,3 +1,4 @@
+import '../../core/utils/formats.dart';
 import '../../data/models/map_point.dart';
 
 // Checks for the admin forms. They return a message if something is wrong, or
@@ -20,12 +21,6 @@ String? checkPrice(String? value) {
   if (price == null || price <= 0) return 'Please enter the price in rupees';
   if (price > 100000) return 'This price looks too high. Please check it.';
   return null;
-}
-
-/// Null when it is not a whole number.
-int? parsePrice(String text) {
-  final digits = text.replaceAll(RegExp('[, ]'), '');
-  return RegExp(r'^\d{1,9}$').hasMatch(digits) ? int.parse(digits) : null;
 }
 
 String? checkDealTitle(String? value) =>

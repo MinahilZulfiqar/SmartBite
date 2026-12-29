@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formats.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/people_stepper.dart';
 import '../../data/models/admin_menu.dart';
 import '../../data/models/menu.dart';
 import '../../data/repositories/admin_repository.dart';
@@ -13,7 +15,6 @@ import 'widgets/admin_async.dart';
 import 'widgets/admin_field.dart';
 import 'widgets/form_guard.dart';
 import 'widgets/photo_field.dart';
-import 'widgets/serves_field.dart';
 
 /// Adds a dish, or edits one when there is a [dishId].
 class DishFormScreen extends ConsumerWidget {
@@ -389,9 +390,10 @@ class _DishFormState extends ConsumerState<_DishForm> {
           ),
           // "Serves 2" already says it
           if (portion != Portion.serves2)
-            ServesField(
-              portionLabel: portion.label,
-              serves: _serves[portion]!,
+            PeopleStepper(
+              label: 'People served by ${portion.label}',
+              forWhat: ' for ${portion.label}',
+              people: _serves[portion]!,
               onChanged: (people) => _change(() => _serves[portion] = people),
             ),
         ],

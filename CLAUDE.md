@@ -81,6 +81,11 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 - Status: Verified (checked in the last 3 months); Verification Due (checked 3 to 4 months ago); Unverified (checked more than 4 months ago, or never).
 - If a price changes without a new check, it becomes Unverified.
 
+**Budget suggestions**
+- The rules are plain code in `lib/data/models/budget_plan.dart`, not AI. The chatbot must use the same function.
+- For each open restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- Never go over the budget. Skip dishes that are not available or have no course. If nothing fits, show the lowest budget that works.
+
 **Chatbot**
 1. The AI turns the message into filters: cuisine, budget, people, area.
 2. Our own database query finds the matches.
@@ -178,6 +183,10 @@ Apply each one when we build that screen, not before.
   - A note says that prices are not an exact match when the categories are different.
   - Labels are above the values, and each restaurant has its own "View" button.
   - The choices are forgotten when the app closes.
+- Budget suggestions (built, it has no mockup):
+  - Opens from the "Eat within your budget" card on Home, under the AI banner.
+  - One meal for each restaurant, the cheapest first. Only prices that are not verified have a label.
+  - Deals, tax and delivery are not counted, and the page says so.
 - Full menu page (built, it has no mockup):
   - Opens from "View full menu". Category tabs use the same chips as Explore and stay on screen while scrolling.
   - Search looks in the whole menu, so it goes back to the "All" tab.

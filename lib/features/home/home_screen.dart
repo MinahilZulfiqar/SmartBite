@@ -6,6 +6,7 @@ import '../../core/widgets/pull_to_refresh.dart';
 import '../../core/widgets/restaurants_loader.dart';
 import '../../core/widgets/section_title.dart';
 import 'widgets/assistant_banner.dart';
+import 'widgets/budget_card.dart';
 import 'widgets/category_tiles.dart';
 import 'widgets/deals_section.dart';
 import 'widgets/home_header.dart';
@@ -36,6 +37,8 @@ class HomeScreen extends StatelessWidget {
                 const Padding(padding: sidePadding, child: HomeSearchBar()),
                 const SizedBox(height: AppSpacing.md),
                 const Padding(padding: sidePadding, child: AssistantBanner()),
+                const SizedBox(height: AppSpacing.md),
+                const Padding(padding: sidePadding, child: BudgetCard()),
                 const SizedBox(height: AppSpacing.md),
                 const SectionTitle('Explore cuisines'),
                 const Padding(padding: sidePadding, child: CategoryTiles()),

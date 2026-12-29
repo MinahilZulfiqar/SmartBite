@@ -18,6 +18,7 @@ import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/new_password_screen.dart';
 import '../../features/auth/sign_up_screen.dart';
+import '../../features/budget/budget_screen.dart';
 import '../../features/chatbot/chatbot_screen.dart';
 import '../../features/compare/compare_screen.dart';
 import '../../features/deals/deals_screen.dart';
@@ -36,6 +37,7 @@ class AppRoutes {
   static const assistant = '/assistant';
   static const profile = '/profile';
   static const deals = '/deals';
+  static const budget = '/budget';
   static const login = '/login';
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
@@ -109,11 +111,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.newPassword,
         builder: (context, state) => const NewPasswordScreen(),
       ),
-      // These three are outside the tabs, so they open full screen with a back
+      // These four are outside the tabs, so they open full screen with a back
       // button.
       GoRoute(
         path: AppRoutes.deals,
         builder: (context, state) => const DealsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.budget,
+        builder: (context, state) => const BudgetScreen(),
       ),
       GoRoute(
         path: AppRoutes.restaurant(':id'),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartbite/core/utils/formats.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/map_point.dart';
 import 'package:smartbite/data/models/deal.dart';

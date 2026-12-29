@@ -10,22 +10,22 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
-| 5 | Compare and budget suggestions | Compare is built and tested. Budget is not started |
+| 5 | Compare and budget suggestions | Built and tested. Budget is still to check on the phone |
 | 6 | Chatbot | Not started |
 | 7 | Bug fixes, install on phone, demo practice | Not started |
 
-- `flutter analyze` shows no issues and all 188 tests pass.
+- `flutter analyze` shows no issues and all 205 tests pass.
 - The code up to `4561917` (Compare and the search fixes) is on GitHub.
 
 ## Next step
 
-1. Run `supabase/migrations/20261230100000_add_course_and_serves.sql` and then `supabase/seed.sql` on Supabase, before installing the new app version. The new app cannot load restaurants without the two new fields.
-2. In admin, choose the course and serves for the real dishes (Grub Shack). The migration leaves their course empty.
-3. Finish the phone checks below.
-4. Budget suggestions, the second part of Day 5. Start with a sketch, because there is no mockup.
+1. Finish the phone checks below.
+2. Chatbot (Day 6). It uses the budget rules in `lib/data/models/budget_plan.dart`.
 
 ## Still to check on the phone
 
+- Budget suggestions: open the card on Home, try a normal budget and a very low one.
+- Dish form: choose a course and the number of people, save, and open the dish again.
 - Search "chicken" and "burger" in Explore, and scroll through the results.
 - Compare: choose two restaurants, in the tab and from a restaurant page.
 - With the real admin account, on a draft restaurant: save and delete a restaurant, dish, deal and link.
@@ -35,6 +35,8 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Open problems
 
+- Late at night the budget page finds nothing, because it skips closed restaurants. Do the demo when the sample restaurants are open (1 PM to 11 PM).
+- Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
 - Grub Shack: the opening time is saved as 11 PM (maybe 11 AM is right), and it has no cuisines, so the cuisine filter does not find it.
 - Search guesses similar words when nothing exact is found, and a guess can be wrong: "stake" finds "shake".
 - The app loads all restaurants and menus at once. With hundreds of restaurants, opening it would get slow. Look at this with offline browsing.

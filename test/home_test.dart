@@ -312,7 +312,7 @@ void main() {
     for (final (width, scale) in [(320.0, 1.0), (320.0, 2.0), (400.0, 1.3)]) {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      tester.view.physicalSize = Size(width, 3000);
+      tester.view.physicalSize = Size(width, 3600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

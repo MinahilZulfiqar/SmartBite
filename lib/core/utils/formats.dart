@@ -10,6 +10,15 @@ String formatRupees(int amount) {
   return 'Rs. $withCommas';
 }
 
+/// "1,250" becomes 1250. Null when it is not a whole number.
+int? parsePrice(String text) {
+  final digits = text.replaceAll(RegExp('[, ]'), '');
+  return RegExp(r'^\d{1,9}$').hasMatch(digits) ? int.parse(digits) : null;
+}
+
+/// "1 person" or "4 people".
+String peopleText(int people) => people == 1 ? '1 person' : '$people people';
+
 /// For example "28 Jan".
 String formatDay(DateTime date) {
   const months = [

@@ -29,6 +29,10 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) => tester
 
 void main() {
   testWidgets('App opens on Home with the SmartBite theme', (tester) async {
+    // Tall enough for the whole Home screen
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
