@@ -1,3 +1,4 @@
+import '../../core/utils/search_text.dart';
 import 'restaurant.dart';
 
 /// What the user is searching for. It works on a list that is already on the
@@ -88,17 +89,22 @@ class RestaurantFilter {
   /// Every word must be found somewhere, so "karahi fort road" finds a
   /// restaurant on Fort Road that sells karahi.
   bool _matchesQuery(Restaurant restaurant) {
-    final words = query.toLowerCase().split(' ').where((w) => w.isNotEmpty);
-    if (words.isEmpty) return true;
-
     final searchable = [
       restaurant.name,
       restaurant.category.label,
       restaurant.area,
       ...restaurant.cuisines,
-      for (final item in restaurant.allItems) item.name,
-    ].join(' ').toLowerCase();
-    return words.every(searchable.contains);
+      // The section and description too, because a burger can have a name
+      // without the word "burger". Only dishes that people can order.
+      for (final menu in restaurant.menus)
+        for (final item in menu.items)
+          if (item.isAvailable) ...[
+            item.name,
+            item.section ?? menu.name,
+            item.description ?? '',
+          ],
+    ].join(' ');
+    return matchesSearch(query, searchable);
   }
 }
 

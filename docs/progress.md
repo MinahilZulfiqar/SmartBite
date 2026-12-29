@@ -98,6 +98,7 @@
 - Decided to compare only two restaurants, not three. `flutter analyze` shows no issues and all 179 tests pass. Checked in a browser with the real data, not on the phone yet.
 
 **Problems we fixed**
+- Searching "burger" did not find Grub Shack, because Explore looked only at dish names. It now also looks at the section and description of dishes, and "burgers" finds "burger" (`lib/core/utils/search_text.dart`). Dishes that are not available no longer count. All 180 tests pass.
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
 - "Too many tries" on password reset: Supabase's built-in email service sends only 2 emails per hour for the whole project, and only to people in the project team.
 

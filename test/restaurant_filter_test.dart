@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/data/models/deal.dart';
+import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/models/restaurant_filter.dart';
 
@@ -103,6 +104,50 @@ void main() {
     }
     expect(find(const RestaurantFilter(query: 'karahi fort')), ['Lahori Dera']);
     expect(find(const RestaurantFilter(query: 'karahi gulberg')), isEmpty);
+  });
+
+  test('Search looks in sections and descriptions of dishes on sale', () {
+    MenuItem dish(
+      String name, {
+      String? section,
+      String? about,
+      bool isAvailable = true,
+    }) => MenuItem(
+      id: name,
+      name: name,
+      section: section,
+      description: about,
+      portion: Portion.full,
+      price: 799,
+      isAvailable: isAvailable,
+    );
+    final shack = Restaurant(
+      id: 'shack',
+      name: 'Grub Shack',
+      category: Category.fastFood,
+      area: 'Gulberg',
+      menus: [
+        Menu(
+          id: 'm',
+          name: 'Main menu',
+          items: [
+            dish('Lil Smokey', section: 'Smash burger'),
+            dish('Grub Box 1', about: 'Wrap, fried onion and a drink'),
+            dish('Pizza', isAvailable: false),
+          ],
+        ),
+      ],
+    );
+    bool finds(String query) =>
+        RestaurantFilter(query: query).apply([shack], now).isNotEmpty;
+
+    for (final query in ['burger', 'Burgers', 'wraps', 'smash  gulberg']) {
+      expect(finds(query), true, reason: query);
+    }
+    expect(finds('pizza'), false); // people cannot order it now
+    expect(finds('sushi'), false);
+    expect(finds('fries'), false); // not the same as fried
+    expect(finds('s'), true); // still typing
   });
 
   test('Filters by category, area and cuisine', () {
