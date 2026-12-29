@@ -25,6 +25,8 @@ class MenuItem {
     required this.price,
     this.description,
     this.section,
+    this.course,
+    this.serves = 1,
     this.priceVerifiedAt,
     this.imageUrl,
     this.isAvailable = true,
@@ -37,6 +39,8 @@ class MenuItem {
       name: json['name'] as String,
       description: json['description'] as String?,
       section: json['section'] as String?,
+      course: Course.fromCode(json['course'] as String?),
+      serves: json['serves'] as int,
       portion: Portion.fromCode(json['portion'] as String),
       price: json['price'] as int,
       priceVerifiedAt: verifiedAt == null
@@ -54,6 +58,8 @@ class MenuItem {
     'name': name,
     'description': description,
     'section': section,
+    'course': course?.code,
+    'serves': serves,
     'portion': portion.code,
     'price': price,
     'price_verified_at': priceVerifiedAt?.toUtc().toIso8601String(),
@@ -65,6 +71,8 @@ class MenuItem {
   final String name;
   final String? description;
   final String? section; // heading inside the menu, for example "BBQ"
+  final Course? course; // empty = not chosen yet
+  final int serves; // people that this portion is enough for
   final Portion portion;
   final int price; // whole rupees (PKR)
   final DateTime? priceVerifiedAt; // empty = never checked
@@ -98,6 +106,23 @@ PriceStatus? menuPriceStatus(Iterable<MenuItem> items, DateTime now) {
   final statuses = {for (final item in items) item.priceStatusAt(now)};
   if (statuses.isEmpty) return null;
   return statuses.length == 1 ? statuses.first : PriceStatus.due;
+}
+
+/// What kind of dish it is. A section is free text ("Lahori Specials"), so the
+/// app cannot use it to know if something is a main dish or a drink.
+enum Course {
+  main('main', 'Main'),
+  side('side', 'Side'),
+  drink('drink', 'Drink'),
+  dessert('dessert', 'Dessert');
+
+  const Course(this.code, this.label);
+
+  static Course? fromCode(String? code) =>
+      values.where((course) => course.code == code).firstOrNull;
+
+  final String code;
+  final String label;
 }
 
 /// [code] is the value in the database, [label] is what the user sees.

@@ -225,8 +225,8 @@ class AdminRepository {
         .select('''
           name, category,
           menus(id, name, menu_items(
-            id, name, description, section, portion, price, price_verified_at,
-            image_url, is_available
+            id, name, description, section, course, serves, portion, price,
+            price_verified_at, image_url, is_available
           ))
         ''')
         .eq('id', restaurantId)

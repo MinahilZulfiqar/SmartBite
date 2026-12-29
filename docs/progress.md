@@ -14,13 +14,15 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 6 | Chatbot | Not started |
 | 7 | Bug fixes, install on phone, demo practice | Not started |
 
-- `flutter analyze` shows no issues and all 186 tests pass.
+- `flutter analyze` shows no issues and all 188 tests pass.
 - The code up to `4561917` (Compare and the search fixes) is on GitHub.
 
 ## Next step
 
-1. Finish the phone checks below.
-2. Budget suggestions, the second part of Day 5. Start with a sketch, because there is no mockup.
+1. Run `supabase/migrations/20261230100000_add_course_and_serves.sql` and then `supabase/seed.sql` on Supabase, before installing the new app version. The new app cannot load restaurants without the two new fields.
+2. In admin, choose the course and serves for the real dishes (Grub Shack). The migration leaves their course empty.
+3. Finish the phone checks below.
+4. Budget suggestions, the second part of Day 5. Start with a sketch, because there is no mockup.
 
 ## Still to check on the phone
 

@@ -18,8 +18,8 @@ class RestaurantRepository {
     cover_image_url, opening_hours, availability_status,
     availability_updated_at, is_sample,
     menus(id, name, menu_items(
-      id, name, description, section, portion, price, price_verified_at,
-      image_url, is_available
+      id, name, description, section, course, serves, portion, price,
+      price_verified_at, image_url, is_available
     )),
     deals(
       id, title, description, discount_percent, deal_type, bank_name,

@@ -42,6 +42,8 @@ Restaurant restaurant({
             'name': dish.key,
             'description': null,
             'section': null,
+            'course': null,
+            'serves': 2,
             'portion': 'serves_2',
             'price': dish.value,
             'price_verified_at': '2026-12-26T16:55:07.734619+00:00',

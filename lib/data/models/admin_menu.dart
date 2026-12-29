@@ -75,6 +75,7 @@ class AdminDish {
   String get id => items.first.id;
   String get name => items.first.name;
   String? get section => items.first.section;
+  Course? get course => [for (final item in items) ?item.course].firstOrNull;
   String? get description =>
       [for (final item in items) ?item.description].firstOrNull;
   String? get imageUrl =>

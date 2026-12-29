@@ -76,6 +76,7 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 **Prices**
 - Prices are in PKR.
 - Each menu item has a portion (half, full, per kg, serves 2, or small, medium and large for drinks) and a price-verified date.
+- Each menu item has a course (main, side, drink or dessert; empty until an admin chooses it) and serves, the number of people one portion is enough for.
 - The price filter uses the middle dish price of a restaurant, called "Typical dish" in the app. The cheapest dish, such as a naan, would make every place look cheap.
 - Status: Verified (checked in the last 3 months); Verification Due (checked 3 to 4 months ago); Unverified (checked more than 4 months ago, or never).
 - If a price changes without a new check, it becomes Unverified.
@@ -199,7 +200,7 @@ Apply each one when we build that screen, not before.
   - Opens from the "Menu" card of a restaurant. Dishes are grouped by section, with search and an "Add dish" button.
   - One form for a dish with all its portions, and one price for each portion.
   - Prices are checked for the whole menu, not for each dish. One card at the top shows the price status and check date, and "Prices checked today" marks every price after a question.
-  - "Save and add another" keeps the section and the portions.
+  - "Save and add another" keeps the section, the course and the portions.
 - Admin deals (built, it has no mockup):
   - Opens from the "Deals" card of a restaurant. Deals are grouped: Active now, Starts later, and Ended.
   - The form asks for a bank name only for a bank card deal, and for a promo code only for an SB Special deal.

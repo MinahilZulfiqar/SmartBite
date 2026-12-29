@@ -13,6 +13,7 @@ import 'widgets/admin_async.dart';
 import 'widgets/admin_field.dart';
 import 'widgets/form_guard.dart';
 import 'widgets/photo_field.dart';
+import 'widgets/serves_field.dart';
 
 /// Adds a dish, or edits one when there is a [dishId].
 class DishFormScreen extends ConsumerWidget {
@@ -85,6 +86,13 @@ class _DishFormState extends ConsumerState<_DishForm> {
   late final Set<Portion> _portions = _oldItems.isEmpty
       ? {Portion.full}
       : _oldItems.keys.toSet();
+
+  late Course? _course = _old?.course;
+  // Half and full usually feed a different number of people
+  late final Map<Portion, int> _serves = {
+    for (final portion in Portion.values)
+      portion: _oldItems[portion]?.serves ?? 1,
+  };
 
   // The id of each portion. We make the ids here and not in the database, so
   // trying again after bad internet never adds the same dish twice.
@@ -185,6 +193,8 @@ class _DishFormState extends ConsumerState<_DishForm> {
       name: _name.text.trim(),
       description: description,
       section: _sectionName(),
+      course: _course,
+      serves: portion == Portion.serves2 ? 2 : _serves[portion]!,
       portion: portion,
       price: price,
       // A new or changed price is Unverified until the next menu check
@@ -204,14 +214,15 @@ class _DishFormState extends ConsumerState<_DishForm> {
     );
   }
 
-  /// Keeps the section and the portions, because the next dish on a printed
-  /// menu usually has the same ones.
+  /// Keeps the section, the course and the portions, because the next dish on a
+  /// printed menu usually has the same ones.
   void _startNextDish() {
     for (final field in [_name, _description, ..._prices.values]) {
       field.clear();
     }
     setState(() {
       _ids.clear(); // the next dish needs new ids
+      _serves.updateAll((portion, people) => 1);
       _isAvailable = true;
       _newPhoto = null;
       _isSaving = false;
@@ -311,6 +322,33 @@ class _DishFormState extends ConsumerState<_DishForm> {
         focusNode: _nameFocus,
         validator: _checkDishName,
       ),
+      FormField<Course>(
+        initialValue: _course,
+        validator: (_) => _course == null ? 'Please choose the course' : null,
+        builder: (field) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.xs,
+          children: [
+            ChoiceField<Course?>(
+              label: 'Course',
+              choices: {
+                for (final course in Course.values) course: course.label,
+              },
+              selected: _course,
+              onSelected: (course) {
+                _course = course;
+                field.didChange(course);
+              },
+            ),
+            // The form checks again only on save, so hide the message ourselves
+            if (field.errorText case final message? when _course == null)
+              Text(
+                message,
+                style: text.bodySmall?.copyWith(color: AppColors.danger),
+              ),
+          ],
+        ),
+      ),
       FieldLabel(
         label: 'Portions',
         child: Wrap(
@@ -340,7 +378,7 @@ class _DishFormState extends ConsumerState<_DishForm> {
           style: text.bodyMedium?.copyWith(color: AppColors.danger),
         ),
       for (final portion in Portion.values)
-        if (_portions.contains(portion))
+        if (_portions.contains(portion)) ...[
           AdminField(
             key: ValueKey(portion),
             label: 'Price for ${portion.label} (Rs.)',
@@ -349,6 +387,14 @@ class _DishFormState extends ConsumerState<_DishForm> {
             validator: checkPrice,
             keyboardType: TextInputType.number,
           ),
+          // "Serves 2" already says it
+          if (portion != Portion.serves2)
+            ServesField(
+              portionLabel: portion.label,
+              serves: _serves[portion]!,
+              onChanged: (people) => _change(() => _serves[portion] = people),
+            ),
+        ],
       Text(
         'A new or changed price is not verified until you tap "Prices checked '
         'today" on the menu page.',

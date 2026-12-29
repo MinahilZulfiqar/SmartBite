@@ -14,12 +14,16 @@ Map<String, dynamic> row(
   String? section,
   DateTime? checked,
   bool isAvailable = true,
+  String? course = 'main',
+  int serves = 1,
 }) => {
   'id': id,
   'name': name,
   'portion': portion,
   'price': price,
   'section': section,
+  'course': course,
+  'serves': serves,
   'description': null,
   'price_verified_at': checked?.toUtc().toIso8601String(),
   'image_url': null,
@@ -37,7 +41,15 @@ AdminMenu deraMenu() => AdminMenu.fromJson({
       'id': 'm1',
       'name': 'Main menu',
       'menu_items': [
-        row('k2', 'Karahi', 'full', 2350, section: 'BBQ', checked: longAgo),
+        row(
+          'k2',
+          'Karahi',
+          'full',
+          2350,
+          section: 'BBQ',
+          checked: longAgo,
+          serves: 4,
+        ),
         row(
           'k1',
           'Karahi',
@@ -48,7 +60,8 @@ AdminMenu deraMenu() => AdminMenu.fromJson({
           isAvailable: false,
         ),
         row('l1', 'Lassi', 'full', 260, section: 'Drinks', isAvailable: false),
-        row('n1', 'Naan', 'full', 90, checked: DateTime.now()),
+        // Saved before dishes had a course
+        row('n1', 'Naan', 'full', 90, checked: DateTime.now(), course: null),
       ],
     },
   ],
@@ -170,6 +183,9 @@ void main() {
     await tapText(tester, 'Save dish');
     expect(find.text('Please enter the name'), findsOneWidget);
     expect(find.text('Please enter the price in rupees'), findsOneWidget);
+    expect(find.text('Please choose the course'), findsOneWidget);
+    await tapText(tester, 'Main');
+    expect(find.text('Please choose the course'), findsNothing);
 
     // The same dish in the same section, with other capital letters
     await tester.enterText(sectionField, 'bbq');
@@ -187,6 +203,7 @@ void main() {
     await openMenu(tester, admin);
     await tapText(tester, 'Add dish');
     await tapText(tester, 'Drinks'); // the section chip
+    await tapText(tester, 'Drink');
     await tapText(tester, 'Full'); // the last portion cannot be removed
     await tapText(tester, 'Small');
     await tapText(tester, 'Full');
@@ -194,6 +211,8 @@ void main() {
     await tester.enterText(nameField, 'Latte');
     await tester.enterText(price(0), '500');
     await tester.enterText(price(1), '1,700');
+    await tester.tap(find.byTooltip('More people for Large'));
+    await tester.pumpAndSettle();
     await tapText(tester, 'Save and add another');
 
     final first = admin.savedDish!;
@@ -204,6 +223,10 @@ void main() {
     ]);
     expect(first.items.every((i) => i.section == 'Drinks'), isTrue);
     expect(first.items.first.priceVerifiedAt, isNull);
+    expect(first.items.map((i) => (i.course, i.serves)), [
+      (Course.drink, 1),
+      (Course.drink, 2),
+    ]);
 
     // The form is empty and ready to type the next name
     expect(find.text('Latte saved'), findsOneWidget);
@@ -216,6 +239,11 @@ void main() {
     final second = admin.savedDish!;
     expect(admin.calls, ['dish Latte', 'dish Mocha']);
     expect(second.items.first.section, 'Drinks');
+    // The course stays, but the number of people starts again at 1
+    expect(second.items.map((i) => (i.course, i.serves)), [
+      (Course.drink, 1),
+      (Course.drink, 1),
+    ]);
     final ids = {...first.items, ...second.items}.map((i) => i.id).toSet();
     expect(ids.length, 4); // never the same id
     expect(find.text('Add dish'), findsOneWidget); // back in the menu
@@ -225,6 +253,7 @@ void main() {
     await openMenu(tester, repository());
     await tapText(tester, 'Add dish');
     await tester.enterText(nameField, 'Tea');
+    await tapText(tester, 'Drink');
     await tester.enterText(price(), '100');
     await tapText(tester, 'Save and add another');
     await tester.binding.handlePopRoute();
@@ -240,6 +269,7 @@ void main() {
     await openMenu(tester, admin);
     await tapText(tester, 'Add dish');
     await tester.enterText(nameField, 'Tea');
+    await tapText(tester, 'Drink');
     await tester.enterText(price(), '100');
     await tapText(tester, 'Save dish');
     expect(find.textContaining('Not saved.'), findsOneWidget);
@@ -264,6 +294,42 @@ void main() {
     expect(items.map((i) => i.priceVerifiedAt), [longAgo, null]);
     // The switch was not touched, so half stays sold out
     expect(items.map((i) => i.isAvailable), [false, true]);
+  });
+
+  testWidgets('Edit: each portion has its own number of people', (
+    tester,
+  ) async {
+    final admin = repository();
+    await openMenu(tester, admin);
+    await tapText(tester, 'Karahi');
+    // Never less than one person
+    await tester.tap(find.byTooltip('Fewer people for Half'));
+    await tester.tap(find.byTooltip('Fewer people for Full'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Serves 2'); // needs no buttons
+    expect(find.byTooltip('More people for Serves 2'), findsNothing);
+    await tester.enterText(price(2), '1300');
+    await tapText(tester, 'Save changes');
+    expect(admin.savedDish!.items.map((i) => (i.portion, i.serves)), [
+      (Portion.half, 1),
+      (Portion.full, 3),
+      (Portion.serves2, 2),
+    ]);
+  });
+
+  testWidgets('Edit: an old dish without a course must get one', (
+    tester,
+  ) async {
+    final admin = repository();
+    await openMenu(tester, admin);
+    await tapText(tester, 'Naan');
+    await tester.enterText(price(), '100');
+    await tapText(tester, 'Save changes');
+    expect(find.text('Please choose the course'), findsOneWidget);
+    expect(admin.calls, isEmpty);
+    await tapText(tester, 'Side');
+    await tapText(tester, 'Save changes');
+    expect(admin.savedDish!.items.single.course, Course.side);
   });
 
   testWidgets('Edit: removing a portion says so, and hides the dish', (
@@ -305,6 +371,7 @@ void main() {
     expect(find.text('No dishes yet'), findsOneWidget);
     await tapText(tester, 'Add dish');
     await tester.enterText(nameField, 'Tea');
+    await tapText(tester, 'Drink');
     await tester.enterText(price(), '100');
     await tapText(tester, 'Save dish');
     expect(admin.savedDish!.menuId, isNull);

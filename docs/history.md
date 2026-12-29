@@ -107,3 +107,10 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - Old filters could hide a search. A search from Home now starts without filters, and Explore says "Hidden by your filters" with a button to remove them. All 184 tests pass.
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
 - "Too many tries" on password reset: Supabase's built-in email service sends only 2 emails per hour for the whole project, and only to people in the project team.
+
+## 30 December 2026 - Course and serves
+
+**Done**
+- Wrote `supabase/migrations/20261230100000_add_course_and_serves.sql`: `course` (main, side, drink, dessert, or empty) and `serves` (1 to 50, default 1) for each menu item. Budget suggestions will need both.
+- The dish form asks for one course for the dish, and the number of people for each portion (`lib/features/admin/widgets/serves_field.dart`). "Serves 2" always saves 2. The sample data has both fields.
+- 18 checks passed on a temporary local database, and all 188 app tests pass. Not checked on the phone yet.
