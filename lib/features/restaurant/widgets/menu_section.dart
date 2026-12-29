@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
 import '../../../data/models/menu.dart';
+import 'dish_photo.dart';
 
 /// One heading, such as "BBQ", and a white card with its dishes.
 class MenuSection extends StatelessWidget {
@@ -37,7 +38,7 @@ class MenuSection extends StatelessWidget {
   }
 }
 
-/// Name, description, and one line with the price for each portion.
+/// Photo, name, description, and one line with the price for each portion.
 class _Dish extends StatelessWidget {
   const _Dish({required this.portions});
 
@@ -46,41 +47,56 @@ class _Dish extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    // The portions are the same dish, so one description is enough
+    // The portions are the same dish, so one description and photo is enough
     final description = portions
         .map((portion) => portion.description)
         .nonNulls
         .firstOrNull;
+    final photoUrl = portions
+        .map((portion) => portion.imageUrl)
+        .nonNulls
+        .firstOrNull;
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(portions.first.name, style: text.titleMedium),
+        if (description != null)
+          Text(
+            description,
+            style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
+          ),
+        for (final portion in portions)
+          // Portion left, price right. With very large text the price goes
+          // to the next line instead of overflowing.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            children: [
+              Text(portion.portion.label, style: text.bodyMedium),
+              Text(
+                formatRupees(portion.price),
+                style: text.titleMedium?.copyWith(color: AppColors.primary),
+              ),
+            ],
+          ),
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.xs,
-        children: [
-          Text(portions.first.name, style: text.titleMedium),
-          if (description != null)
-            Text(
-              description,
-              style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
-            ),
-          for (final portion in portions)
-            // Portion left, price right. With very large text the price goes
-            // to the next line instead of overflowing.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+      child: photoUrl == null
+          ? details
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.md,
               children: [
-                Text(portion.portion.label, style: text.bodyMedium),
-                Text(
-                  formatRupees(portion.price),
-                  style: text.titleMedium?.copyWith(color: AppColors.primary),
-                ),
+                DishPhoto(name: portions.first.name, url: photoUrl),
+                Expanded(child: details),
               ],
             ),
-        ],
-      ),
     );
   }
 }

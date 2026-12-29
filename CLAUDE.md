@@ -165,12 +165,13 @@ Apply each one when we build that screen, not before.
   - No rating, heart or share button. We have no reviews or favourites yet, and sharing is not a planned feature.
   - Hours, address, phone and reported availability are together in one card with labels.
   - "From the menu" instead of "Popular dishes", because we cannot measure popular. It shows one dish from each menu section, at most five.
-  - Dishes are a list instead of photo cards, because we have no dish photos. There is one small price status label under the "From the menu" heading, next to the prices, instead of a big box, and no label on each dish: "Prices verified • Updated 2 days ago" (light purple) only when every price is verified, "Prices unverified" (light red) when every price is unverified, and "Verification due" (light orange) for everything in between.
+  - Dishes are a list instead of photo cards, because a list is easier to scan. A dish with a photo shows it small beside the name, and a tap opens the whole photo. Dishes without a photo have no empty box. There is one small price status label under the "From the menu" heading, next to the prices, instead of a big box, and no label on each dish: "Prices verified • Updated 2 days ago" (light purple) only when every price is verified, "Prices unverified" (light red) when every price is unverified, and "Verification due" (light orange) for everything in between.
   - The photo area is smaller when there is no photo.
   - No Compare button until we build Compare. "View full menu" uses the whole width at the bottom.
 - Full menu page (built, it has no mockup):
   - Opens from "View full menu". Category tabs use the same chips as Explore and stay on screen while scrolling.
   - Search looks in the whole menu, so it goes back to the "All" tab.
+  - Dishes show the same small photo as on the restaurant page.
   - A dish with more portions is shown once, with one price line for each portion.
   - Dishes that are not available are hidden.
 - Admin login and dashboard (built):

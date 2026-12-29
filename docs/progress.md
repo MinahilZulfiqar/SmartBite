@@ -91,6 +91,7 @@
 - Tested who can open the admin pages (`test/admin_access_test.dart`). For all 12 admin addresses: a guest goes to the admin login, a normal user sees "Administrators only", and an admin gets in. Also checked on the real Supabase as a guest: no drafts, no profiles, and no changes to restaurants, menus, deals or links. The rules for normal users are checked on a temporary local database (72 checks in total).
 - All admin forms ask "Leave without saving?" after a change, with the phone's back button and the arrow at the top. The link form did not ask before, so typed links could be lost. Fixed.
 - `flutter analyze` shows no issues and all 169 tests pass. The new version is installed on the phone and starts without errors.
+- Dish photos now show on the full menu and the restaurant page (`lib/features/restaurant/widgets/dish_photo.dart`): small beside the name, and a tap opens the whole photo with zoom. Dishes without a photo look the same as before. `flutter analyze` shows no issues and all 171 tests pass. Not checked with a real uploaded photo yet.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.

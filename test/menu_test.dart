@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/features/restaurant/menu_search.dart';
+import 'package:smartbite/features/restaurant/widgets/dish_photo.dart';
 
 import 'fakes.dart';
 
@@ -13,6 +14,7 @@ MenuItem dish(
   Portion portion = Portion.full,
   String? description,
   bool isAvailable = true,
+  String? imageUrl,
 }) => MenuItem(
   id: '$name $portion',
   name: name,
@@ -21,6 +23,7 @@ MenuItem dish(
   price: price,
   description: description,
   isAvailable: isAvailable,
+  imageUrl: imageUrl,
 );
 
 final dera = Restaurant(
@@ -87,6 +90,33 @@ Future<void> openRestaurant(
   await tester.tap(find.text(restaurant.name));
   await tester.pumpAndSettle();
 }
+
+/// Two dishes with a photo and one without. Only one portion of the karahi has
+/// the photo.
+Restaurant withPhotos({String base = 'https://example.com'}) => Restaurant(
+  id: 'dera',
+  name: 'Lahori Dera',
+  category: Category.desi,
+  area: 'Fort Road',
+  menus: [
+    Menu(
+      id: 'm',
+      name: 'Main menu',
+      items: [
+        dish(
+          'Grub Box',
+          740,
+          section: 'Combos',
+          description: 'Burger, fries, onion rings and a drink',
+          imageUrl: '$base/wide.png',
+        ),
+        dish('Karahi', 1250, section: 'Karahi', portion: Portion.half),
+        dish('Karahi', 2350, section: 'Karahi', imageUrl: '$base/tall.png'),
+        dish('Plain Rice', 200, section: 'Rice'),
+      ],
+    ),
+  ],
+);
 
 Finder tab(String name) => find.widgetWithText(ChoiceChip, name);
 
@@ -213,4 +243,45 @@ void main() {
       expect(tab('All').hitTestable(), findsOneWidget);
     });
   }
+
+  testWidgets('Only dishes with a photo show one, and a tap opens it', (
+    tester,
+  ) async {
+    await openRestaurant(tester, withPhotos(), const Size(400, 1800));
+    expect(find.byType(DishPhoto), findsOneWidget); // the first of each section
+    await tester.tap(find.byType(DishPhoto));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    // Tests have no internet, so this is also the offline message
+    expect(find.textContaining('Could not load the photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+
+    await tester.tap(find.text('View full menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DishPhoto), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Photo of Karahi'), findsOneWidget);
+    expect(find.bySemanticsLabel('Photo of Plain Rice'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Photo of Karahi'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute(); // the phone's back button
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Plain Rice'), findsOneWidget); // still on the menu
+  });
+
+  testWidgets('Photos fit on a small phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // Overflowing text would fail the test by itself
+    await openRestaurant(tester, withPhotos(), const Size(320, 4000));
+    await tester.tap(find.byType(DishPhoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View full menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DishPhoto), findsNWidgets(2));
+  });
 }

@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
 import '../../../data/models/menu.dart';
 import '../../../data/models/restaurant.dart';
+import 'dish_photo.dart';
 import 'price_status_badge.dart';
 
 /// A few dishes, to give an idea of the menu. Shows nothing without dishes.
@@ -83,6 +84,8 @@ class _DishRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.md,
         children: [
+          if (dish.imageUrl case final url?)
+            DishPhoto(name: dish.name, url: url),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
