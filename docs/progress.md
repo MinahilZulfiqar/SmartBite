@@ -15,13 +15,12 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases are tested and fixed |
 
 - `flutter analyze` shows no issues and all 238 app tests and 18 function tests pass.
-- The code up to `4561917` (Compare and the search fixes) is on GitHub.
+- The code up to `8b3d33e` (budget, chatbot and the hard budget cases) is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
-1. Deploy `supabase/functions/chat/index.ts` once more on Supabase. Until then, the chatbot plans for 50 people when someone asks for 100.
-2. Finish the phone checks below.
-3. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
+1. Finish the phone checks below.
+2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
 
 ## Still to check on the phone
 
