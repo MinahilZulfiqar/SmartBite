@@ -79,6 +79,17 @@ class Restaurant {
   final List<Deal> deals;
   final List<RestaurantLink> links;
 
+  /// The restaurant's own website, or else a delivery app such as Foodpanda.
+  /// Null when people cannot order online.
+  RestaurantLink? get orderLink {
+    final orderLinks = links.where((link) => link.type == LinkType.order);
+    return orderLinks.where((link) => link.isWebsite).firstOrNull ??
+        orderLinks.firstOrNull;
+  }
+
+  RestaurantLink? get bookingLink =>
+      links.where((link) => link.type == LinkType.booking).firstOrNull;
+
   /// Every dish from every menu, in one list.
   List<MenuItem> get allItems => [for (final menu in menus) ...menu.items];
 

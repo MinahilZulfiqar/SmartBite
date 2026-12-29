@@ -15,6 +15,10 @@ class RestaurantLink {
   final LinkType type;
   final String label; // for example "Restaurant website"
   final String url;
+
+  /// The database has no separate field for this, so the label must say it,
+  /// for example "Restaurant website".
+  bool get isWebsite => label.toLowerCase().contains('website');
 }
 
 /// The names match the values in the database.

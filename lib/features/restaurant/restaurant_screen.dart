@@ -6,14 +6,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pull_to_refresh.dart';
 import '../../data/models/restaurant.dart';
 import 'widgets/dish_preview.dart';
+import 'widgets/link_buttons.dart';
 import 'widgets/photo_app_bar.dart';
 import 'widgets/restaurant_by_id.dart';
 import 'widgets/restaurant_deals.dart';
 import 'widgets/restaurant_info.dart';
 import 'widgets/restaurant_title.dart';
 
-/// Everything about one restaurant. The order and booking buttons are the next
-/// part of Day 3.
+/// Everything about one restaurant.
 class RestaurantScreen extends StatelessWidget {
   const RestaurantScreen({super.key, required this.restaurantId});
 
@@ -56,6 +56,7 @@ class _Details extends StatelessWidget {
                 sliver: SliverList.list(
                   children: [
                     RestaurantTitle(restaurant: restaurant),
+                    LinkButtons(restaurant: restaurant),
                     RestaurantInfo(restaurant: restaurant),
                     RestaurantDeals(restaurant: restaurant),
                     DishPreview(restaurant: restaurant),

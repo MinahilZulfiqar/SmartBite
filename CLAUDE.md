@@ -67,8 +67,10 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 ## Rules that matter
 
 **Links**
-- A restaurant can have several order links, such as its own site and a delivery app.
-- No booking link: show "Call to Book", which opens the dialler.
+- A restaurant can have several order links, such as its own site and a delivery app. "Order Online" opens its own website first, and a delivery app such as Foodpanda only when there is no website link. The label of a website link must contain the word "website".
+- No booking link: show only "Order Online", if there is an order link.
+- No links but a phone number: show "Call to Book", which opens the dialler.
+- If a link does not open, show a message.
 - No link and no phone: hide the button.
 
 **Prices**
@@ -158,7 +160,8 @@ Apply each one when we build that screen, not before.
   - Cards show "Open now" or "Closed now" and the typical dish price. The strip says "View menu" instead of "View verified menu", because not every price is verified.
   - No map button until we build the map, and no "Sort: Recommended", because we have nothing real to sort by yet.
 
-- Restaurant page (built, without the order and booking links):
+- Restaurant page (built):
+  - "Order Online" and "Book a Table" are light purple buttons under the name, so "View full menu" stays the main button.
   - No rating, heart or share button. We have no reviews or favourites yet, and sharing is not a planned feature.
   - Hours, address, phone and reported availability are together in one card with labels.
   - "From the menu" instead of "Popular dishes", because we cannot measure popular. It shows one dish from each menu section, at most five.

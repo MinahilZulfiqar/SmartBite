@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
@@ -90,6 +91,7 @@ class FakeAuthRepository implements AuthRepository {
 Widget testApp({
   FakeRestaurantRepository? restaurants,
   FakeAuthRepository? auth,
+  Future<bool> Function(Uri link)? openLink,
 }) => ProviderScope(
   overrides: [
     restaurantRepositoryProvider.overrideWithValue(
@@ -98,6 +100,8 @@ Widget testApp({
     authRepositoryProvider.overrideWithValue(
       auth ?? FakeAuthRepository(loggedIn: true),
     ),
+    // Tests never open a real browser or dialler
+    openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
   ],
   child: const SmartBiteApp(),
 );

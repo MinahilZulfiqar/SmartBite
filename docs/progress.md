@@ -62,6 +62,7 @@
 - "Open now" uses the opening hours and the phone's time, also for places that close after midnight. The logic is in `lib/data/models/opening_hours.dart`.
 - Started Day 3. The restaurant page (`lib/features/restaurant/`) shows the photo, details, today's hours, phone, reported availability, active deals, a few dishes and one small price status label for the whole menu.
 - Built the full menu page (`lib/features/restaurant/menu_screen.dart`): category tabs, search, and each dish with its description, portions and prices.
+- Added "Order Online", "Book a Table" and "Call to Book" (`lib/features/restaurant/widgets/link_buttons.dart`). They open outside the app with the `url_launcher` package. A message shows if a link does not open.
 - Changed the price rule: Verified for 3 months, then Verification Due, then Unverified after 4 months.
 - Added pull to refresh on Home and Explore. If it fails, the old list stays and a message shows.
 
@@ -75,10 +76,10 @@
 |---|---|---|
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
-| 3 | Restaurant page, full menu, links | Started: restaurant page and full menu done |
+| 3 | Restaurant page, full menu, links | Done |
 
 **Next step**
-1. Build the Order Online, Book a Table and Call to Book buttons.
+1. Start Day 4 with the admin screens: restaurants, menus and deals. For order links, let the admin choose "Restaurant website" or type the name of a delivery app, because the app uses the word "website" in the label.
 
 **Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.
