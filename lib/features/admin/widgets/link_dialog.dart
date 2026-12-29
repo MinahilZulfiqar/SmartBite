@@ -6,6 +6,7 @@ import '../../../data/models/restaurant_link.dart';
 import '../../../data/repositories/admin_repository.dart';
 import '../form_checks.dart';
 import 'admin_field.dart';
+import 'form_guard.dart';
 
 /// The same words as the buttons on the restaurant page.
 String linkTypeLabel(LinkType type) => switch (type) {
@@ -49,6 +50,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
     text: _isWebsite ? '' : widget.link?.label,
   );
   late final _url = TextEditingController(text: widget.link?.url);
+  bool _hasChanges = false;
   bool _isSaving = false;
   String? _error;
 
@@ -92,61 +94,75 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
   Widget build(BuildContext context) {
     final isOrder = _type == LinkType.order;
 
-    return AlertDialog(
-      title: Text(widget.link == null ? 'Add link' : 'Edit link'),
-      scrollable: true,
-      content: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.md,
-          children: [
-            ChoiceField(
-              label: 'Button in the app',
-              choices: {
-                for (final type in LinkType.values) type: linkTypeLabel(type),
-              },
-              selected: _type,
-              onSelected: (type) => setState(() => _type = type),
-            ),
-            ChoiceField(
-              label: 'Where does it go?',
-              choices: {
-                true: _websiteLabel,
-                false: isOrder ? 'Delivery app' : 'Booking app',
-              },
-              selected: _isWebsite,
-              onSelected: (value) => setState(() => _isWebsite = value),
-            ),
-            if (!_isWebsite)
-              AdminField(
-                label: isOrder ? 'Delivery app name' : 'Booking app name',
-                hint: isOrder ? 'For example Foodpanda' : 'Name of the app',
-                controller: _name,
-                validator: checkAppName,
+    return FormGuard(
+      hasChanges: _hasChanges,
+      isSaving: _isSaving,
+      child: AlertDialog(
+        title: Text(widget.link == null ? 'Add link' : 'Edit link'),
+        scrollable: true,
+        content: Form(
+          key: _formKey,
+          onChanged: () {
+            if (!_hasChanges) setState(() => _hasChanges = true);
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              ChoiceField(
+                label: 'Button in the app',
+                choices: {
+                  for (final type in LinkType.values) type: linkTypeLabel(type),
+                },
+                selected: _type,
+                onSelected: (type) => setState(() {
+                  _type = type;
+                  _hasChanges = true;
+                }),
               ),
-            AdminField(
-              label: 'Link',
-              hint: 'https://…',
-              controller: _url,
-              validator: checkUrl,
-              keyboardType: TextInputType.url,
-            ),
-            if (_error != null)
-              Text(_error!, style: const TextStyle(color: AppColors.danger)),
-          ],
+              ChoiceField(
+                label: 'Where does it go?',
+                choices: {
+                  true: _websiteLabel,
+                  false: isOrder ? 'Delivery app' : 'Booking app',
+                },
+                selected: _isWebsite,
+                onSelected: (value) => setState(() {
+                  _isWebsite = value;
+                  _hasChanges = true;
+                }),
+              ),
+              if (!_isWebsite)
+                AdminField(
+                  label: isOrder ? 'Delivery app name' : 'Booking app name',
+                  hint: isOrder ? 'For example Foodpanda' : 'Name of the app',
+                  controller: _name,
+                  validator: checkAppName,
+                ),
+              AdminField(
+                label: 'Link',
+                hint: 'https://…',
+                controller: _url,
+                validator: checkUrl,
+                keyboardType: TextInputType.url,
+              ),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: AppColors.danger)),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            // "maybePop" lets FormGuard ask first
+            onPressed: _isSaving ? null : () => Navigator.maybePop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _isSaving ? null : _save,
+            child: Text(_isSaving ? 'Saving…' : 'Save link'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _isSaving ? null : _save,
-          child: Text(_isSaving ? 'Saving…' : 'Save link'),
-        ),
-      ],
     );
   }
 }

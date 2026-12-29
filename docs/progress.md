@@ -22,10 +22,6 @@
 - Run the app with `flutter run --dart-define-from-file=.env`, or press F5 in VS Code.
 - Built login, sign up, forgot password, new password, guest mode and log out. Profile shows the name and email, or a Log in button for guests. All account code goes through `AuthRepository`.
 - Checked with 18 tests that use a fake login, and as a guest in the browser. Not tested yet with a real account and real emails.
-- Built the admin deals: `admin_deals_screen.dart` (active, later and ended deals, delete) and `deal_form_screen.dart` (type, bank name or promo code, title, discount, dates, terms). No database change was needed.
-- The end date cannot be before the start date. The calendar does not offer earlier days, the form checks it again, and the database refuses it too. A deal of one day is fine.
-- Checked saving and deleting deals on a temporary local database: 13 checks passed.
-- Added "All deals" to the admin menu (`admin_all_deals_screen.dart`): the deals of every restaurant, with the filters All, SB Special and Bank card discounts. `flutter analyze` shows no issues and all 159 tests pass.
 
 **Problems we fixed**
 - Build error "Unable to establish loopback connection": Java failed with the temp folder on C:. Using `D:\develop\tmp` as the temp folder for the build fixed it.
@@ -88,6 +84,13 @@
 - A new or changed price is Unverified until the whole menu is checked again, so the menu label then says "Verification due". The first dish of a restaurant also makes its "Main menu".
 - The public menu now has a fixed order: the order in which dishes were added, then section and name. Before this, an edited dish moved to the end.
 - Checked saving, checking and deleting dishes on a temporary local database: 10 checks passed. `flutter analyze` shows no issues and all 144 tests pass.
+- Built the admin deals: `admin_deals_screen.dart` (active, later and ended deals, delete) and `deal_form_screen.dart` (type, bank name or promo code, title, discount, dates, terms). No database change was needed.
+- The end date cannot be before the start date. The calendar does not offer earlier days, the form checks it again, and the database refuses it too. A deal of one day is fine.
+- Checked saving and deleting deals on a temporary local database: 13 checks passed.
+- Added "All deals" to the admin menu (`admin_all_deals_screen.dart`): the deals of every restaurant, with the filters All, SB Special and Bank card discounts. `flutter analyze` shows no issues and all 159 tests pass.
+- Tested who can open the admin pages (`test/admin_access_test.dart`). For all 12 admin addresses: a guest goes to the admin login, a normal user sees "Administrators only", and an admin gets in. Also checked on the real Supabase as a guest: no drafts, no profiles, and no changes to restaurants, menus, deals or links. The rules for normal users are checked on a temporary local database (72 checks in total).
+- All admin forms ask "Leave without saving?" after a change, with the phone's back button and the arrow at the top. The link form did not ask before, so typed links could be lost. Fixed.
+- `flutter analyze` shows no issues and all 169 tests pass. The new version is installed on the phone and starts without errors.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.
@@ -100,14 +103,15 @@
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
-| 4 | Admin: restaurants, menus, deals | Built, to check on the phone |
+| 4 | Admin: restaurants, menus, deals | Built and tested, last check by hand on the phone |
 
 **Next step: Day 5**
-1. Check the admin pages on the phone.
+1. Save and delete something in each admin page on the phone.
 2. Compare restaurants, then budget suggestions.
 
 **Still to check**
-- The admin pages on the phone with the real admin account, also a real photo upload.
+- Saving on the phone with the real admin account: restaurant, dish, deal, link and a real photo upload.
+- Opening the admin pages on the phone with a real normal account.
 - "Call to Book" on a real phone. No sample restaurant has only a phone number, so only the tests cover it.
 
 **Later**

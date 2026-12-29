@@ -179,6 +179,7 @@ Apply each one when we build that screen, not before.
   - "Recently added" shows the four newest restaurants with their status, instead of owner names.
   - No notification bell.
   - The admin login says "restaurants, menus and deals" and not "users", because admins do not manage users in the app.
+- All admin forms (built): ask "Leave without saving?" when something was changed.
 - Admin restaurants (built):
   - Tap a card in the list to open one page with the status, details and links of that restaurant. Edit, publish and delete are there, not on every card.
   - "Draft" instead of "Pending", and "Published" instead of "Active".

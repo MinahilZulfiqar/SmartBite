@@ -391,6 +391,7 @@ void main() {
       await tapText(tester, 'Add link');
       await tapText(tester, 'Delivery app');
       await tapText(tester, 'Cancel');
+      await tapText(tester, 'Leave'); // the form asks after a change
       await tapText(tester, 'Delete restaurant');
       await tapText(tester, 'Cancel');
       await tapText(tester, 'Edit details');
