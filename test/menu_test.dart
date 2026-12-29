@@ -102,6 +102,29 @@ void main() {
     ]);
   });
 
+  test('Drink sizes are read from the database and shown small to large', () {
+    final cafe = Restaurant(
+      id: 'cafe',
+      name: 'Cafe',
+      category: Category.coffeeShop,
+      area: 'Gulberg',
+      menus: [
+        Menu(
+          id: 'm',
+          name: 'Coffee',
+          items: [
+            for (final code in ['large', 'small', 'medium'])
+              dish('Latte', 500, portion: Portion.fromCode(code)),
+          ],
+        ),
+      ],
+    );
+    expect(
+      menuSections(cafe)['Coffee']!['Latte']!.map((d) => d.portion.label),
+      ['Small', 'Medium', 'Large'],
+    );
+  });
+
   test('Search looks in name, description and section', () {
     Iterable<String> find(String query) =>
         menuSections(dera, query: query).values.expand((d) => d.keys);

@@ -68,6 +68,7 @@
 - Added pull to refresh on Home, Explore, the restaurant page and the menu page. If it fails, the old list stays and a message shows.
 - `flutter analyze` shows no issues and all 87 tests pass. Checked the new screens on the phone.
 - Pushed Day 2 and Day 3 to GitHub.
+- Wrote `supabase/migrations/20261229140000_add_drink_sizes_and_photo_bucket.sql`: small, medium and large portions, and a public `photos` bucket (JPEG, PNG and WebP, max 5 MB) that only admins can change. 33 checks passed on a temporary local database. Run on Supabase. Also added the three portions to `Portion` in `lib/data/models/menu.dart`. All 88 tests pass. An older app version cannot read the new sizes, so install the new one first.
 
 **Problems we fixed**
 - Build error "launch_background not found" after deleting the old `drawable-v21` splash file: Gradle used old saved results. Deleting the saved resource folders in `build/app/intermediates` fixed it. `flutter clean` should also work.

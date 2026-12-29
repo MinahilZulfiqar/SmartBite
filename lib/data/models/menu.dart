@@ -82,7 +82,11 @@ enum Portion {
   half('half', 'Half'),
   full('full', 'Full'),
   perKg('per_kg', 'Per kg'),
-  serves2('serves_2', 'Serves 2');
+  serves2('serves_2', 'Serves 2'),
+  // Sizes for coffee and drinks. The menu shows portions in this order.
+  small('small', 'Small'),
+  medium('medium', 'Medium'),
+  large('large', 'Large');
 
   const Portion(this.code, this.label);
 

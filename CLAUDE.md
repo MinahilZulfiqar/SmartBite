@@ -75,7 +75,7 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 
 **Prices**
 - Prices are in PKR.
-- Each menu item has a portion (half, full, per kg, serves 2) and a price-verified date.
+- Each menu item has a portion (half, full, per kg, serves 2, or small, medium and large for drinks) and a price-verified date.
 - The price filter uses the middle dish price of a restaurant, called "Typical dish" in the app. The cheapest dish, such as a naan, would make every place look cheap.
 - Status: Verified (checked in the last 3 months); Verification Due (checked 3 to 4 months ago); Unverified (checked more than 4 months ago, or never).
 - If a price changes without a new check, it becomes Unverified.
