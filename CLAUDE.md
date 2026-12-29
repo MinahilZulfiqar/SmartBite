@@ -84,11 +84,12 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 **Budget suggestions**
 - The rules are plain code in `lib/data/models/budget_plan.dart`, not AI. The chatbot must use the same function.
 - For each open restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish.
 - Never go over the budget. Skip dishes that are not available or have no course. If nothing fits, show the lowest budget that works.
 
 **Chatbot**
 1. The AI turns the message into filters: cuisine, budget, people, area.
-2. Our own database query finds the matches.
+2. Our own code finds the matches in the restaurants that are already loaded: `lib/data/models/chat_search.dart`, with the budget and Explore rules.
 3. The AI writes a reply using only those results.
 - It must never invent restaurants, dishes or prices. If nothing matches, it says so.
 - If Gemini fails, use Groq. If both fail, send the user to normal search.

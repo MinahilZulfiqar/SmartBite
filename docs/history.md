@@ -130,3 +130,9 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - 12 tests with fake AI answers pass: `node --test supabase/tests/chat_test.mjs`. 17 tests pass now.
 - First test with the real AIs: correct answers, but 6 to 9 seconds. The logs showed that `gemini-3.6-flash` was too busy (503) or timed out, so Groq answered most messages. Changed to `gemini-3.5-flash-lite`, a 4 second wait, and a one-minute break from Gemini after a failure.
 - Second test: 0.7 to 4.6 seconds for each step. Fixed two mistakes that it found: "700 each" for 3 people was multiplied twice (6,300 instead of 2,100), and "bbq" got the category fast food.
+
+**Chatbot, part 2: the search step**
+- Wrote `lib/data/models/chat_search.dart`. It turns the AI's filters into meals (when there is a budget) or places, at most three cards, and makes the short list of facts that the AI may use in its reply.
+- The budget rules can now plan around a dish. Names and sections count first, and descriptions only when they find nothing.
+- When an area has nothing, it shows other areas and says so. At night it shows the closed places instead of a meal.
+- Tried with a copy of the real data. Tests are in `test/chat_search_test.dart`.

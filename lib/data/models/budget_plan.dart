@@ -1,3 +1,4 @@
+import '../../core/utils/search_text.dart';
 import 'menu.dart';
 import 'restaurant.dart';
 
@@ -10,6 +11,10 @@ import 'restaurant.dart';
 //    If they cost more than the budget, the restaurant does not fit.
 // 3. Money left? Add the cheapest sides, but only if there is enough for
 //    everyone. Then do the same with drinks.
+//
+// The chatbot can also ask for a dish, such as "karahi". Then only dishes that
+// match it can be the main dish. If it is no main dish, such as "coffee", the
+// suggestion has only that.
 
 /// What the user asks for. Null means "any".
 class BudgetRequest {
@@ -18,12 +23,14 @@ class BudgetRequest {
     required this.people,
     this.category,
     this.area,
+    this.dish = '',
   });
 
   final int budget; // for everyone together, in rupees
   final int people;
   final Category? category;
   final String? area;
+  final String dish; // empty = any dish
 }
 
 /// One dish in a suggestion, for example 2 x Chicken Karahi.
@@ -78,11 +85,26 @@ BudgetResult suggestMeals(
 ) {
   final plans = <BudgetPlan>[];
   BudgetPlan? lowest;
+  // Like the search in Explore: similar words, such as "kebab" for "kabab",
+  // count only when no restaurant has the exact word
+  final allowSimilar = !restaurants.any(
+    (restaurant) => _wantedDishes(restaurant, request.dish).isNotEmpty,
+  );
 
   for (final restaurant in restaurants) {
     if (!_matches(restaurant, request, now)) continue;
-    final mains = _cheapestFor(request.people, restaurant, Course.main);
-    if (mains == null) continue; // no main dishes
+    final wanted = _wantedDishes(
+      restaurant,
+      request.dish,
+      allowSimilar: allowSimilar,
+    );
+    final mainDishes = _ofCourse(wanted, Course.main);
+    final isMeal = mainDishes.isNotEmpty;
+    // Without a wished dish we need a main dish. A place with only drinks is
+    // no place for dinner.
+    if (!isMeal && request.dish.isEmpty) continue;
+    final mains = _cheapestFor(request.people, isMeal ? mainDishes : wanted);
+    if (mains == null) continue; // it does not have the dish
 
     BudgetPlan plan(List<BudgetLine> lines) =>
         BudgetPlan(restaurant: restaurant, request: request, lines: lines);
@@ -90,7 +112,7 @@ BudgetResult suggestMeals(
     final onlyMains = plan(mains);
     if (lowest == null || onlyMains.total < lowest.total) lowest = onlyMains;
     if (onlyMains.moneyLeft >= 0) {
-      plans.add(plan(_addExtras(mains, restaurant, request)));
+      plans.add(plan(isMeal ? _addExtras(mains, restaurant, request) : mains));
     }
   }
   plans.sort((a, b) => a.total.compareTo(b.total));
@@ -107,6 +129,40 @@ bool _matches(Restaurant restaurant, BudgetRequest request, DateTime now) {
   return restaurant.isOpenAt(now) != false;
 }
 
+/// The dishes that the user asked for, or all dishes. A dish without a course is
+/// skipped, because we do not know yet what it is.
+List<MenuItem> _wantedDishes(
+  Restaurant restaurant,
+  String wish, {
+  bool allowSimilar = false,
+}) {
+  final dishes = [
+    for (final dish in restaurant.availableItems)
+      if (dish.course != null) dish,
+  ];
+  if (wish.isEmpty) return dishes;
+
+  // The name and section first, and the description only when they find
+  // nothing. Otherwise "fries" would suggest a broast "with fries".
+  for (final textOf in <String Function(MenuItem)>[
+    (dish) => '${dish.name} ${dish.section ?? ''}',
+    (dish) => '${dish.name} ${dish.section ?? ''} ${dish.description ?? ''}',
+  ]) {
+    final found = [
+      for (final dish in dishes)
+        if (matchesSearch(wish, textOf(dish), allowSimilar: allowSimilar)) dish,
+    ];
+    if (found.isNotEmpty) return found;
+  }
+  // "Italian" is no dish, but every dish of an Italian restaurant is fine
+  return matchesSearch(wish, restaurant.cuisines.join(' ')) ? dishes : [];
+}
+
+List<MenuItem> _ofCourse(Iterable<MenuItem> dishes, Course course) => [
+  for (final dish in dishes)
+    if (dish.course == course) dish,
+];
+
 /// The mains, plus sides and drinks as long as the money is enough.
 List<BudgetLine> _addExtras(
   List<BudgetLine> mains,
@@ -115,7 +171,10 @@ List<BudgetLine> _addExtras(
 ) {
   final lines = [...mains];
   for (final course in [Course.side, Course.drink]) {
-    final extras = _cheapestFor(request.people, restaurant, course);
+    final extras = _cheapestFor(
+      request.people,
+      _ofCourse(restaurant.availableItems, course),
+    );
     if (extras != null &&
         _totalOf(lines) + _totalOf(extras) <= request.budget) {
       lines.addAll(extras);
@@ -124,20 +183,13 @@ List<BudgetLine> _addExtras(
   return lines;
 }
 
-/// The cheapest dishes of one [course] that are enough for [people], or null
-/// when the restaurant has none.
+/// The cheapest of these [dishes] that are enough for [people], or null when
+/// there are none.
 ///
 /// It first solves the problem for 1 person, then 2, then 3, and so on. For 5
 /// people it tries every dish as the last one: a karahi for 4 leaves 1 person,
 /// and the best answer for 1 person is already known.
-List<BudgetLine>? _cheapestFor(
-  int people,
-  Restaurant restaurant,
-  Course course,
-) {
-  final dishes = restaurant.availableItems
-      .where((dish) => dish.course == course)
-      .toList();
+List<BudgetLine>? _cheapestFor(int people, List<MenuItem> dishes) {
   if (dishes.isEmpty) return null;
 
   // Position 3 is the best answer for 3 people. For 0 people it is nothing.

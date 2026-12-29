@@ -11,7 +11,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
 | 5 | Compare and budget suggestions | Built and tested. Budget is still to check on the phone |
-| 6 | Chatbot | The Supabase function is deployed and tested with the real AIs. The app part is not started |
+| 6 | Chatbot | The Supabase function is live and the search step is built and tested. The chat page is not started |
 | 7 | Bug fixes, install on phone, demo practice | Not started |
 
 - `flutter analyze` shows no issues and all 205 tests pass.
@@ -20,7 +20,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 ## Next step
 
 1. Finish the phone checks below.
-2. Chatbot in the app: first the search step with our own rules (`budget_plan.dart` and `restaurant_filter.dart`), then the chat page.
+2. Chat page: send the message to the function `chat`, run `searchForChat` (`chat_search.dart`), and show the reply with cards.
 
 ## Still to check on the phone
 
