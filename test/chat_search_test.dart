@@ -270,7 +270,7 @@ void main() {
     expect((meal['meals'] as List).single, {
       'restaurant': 'Lahori Dera',
       'area': 'Fort Road',
-      'items': ['1 x Chicken Karahi (Full)', '4 x Naan (Full)'],
+      'main_dish': 'Chicken Karahi',
       'total': 2660,
       'per_person': 665,
       'money_left': 340,

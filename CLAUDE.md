@@ -188,6 +188,11 @@ Apply each one when we build that screen, not before.
   - Opens from the "Eat within your budget" card on Home, under the AI banner.
   - One meal for each restaurant, the cheapest first. Only prices that are not verified have a label.
   - Deals, tax and delivery are not counted, and the page says so.
+- AI Assistant (built):
+  - The same light top as Explore and Compare instead of the purple block.
+  - No "Online • Database connected", because we do not measure it. No history button: the chat is forgotten when the app closes, and after a login or logout. A "New chat" button is there instead.
+  - Real cards under the reply: the budget card for a meal, and the Explore card for a place. At most three. No "Top recommendation" label, because it is an opinion, and no "Compare" button, because it is on the restaurant page.
+  - Three example questions, and a note that messages go to an AI service, so people should not write personal details.
 - Full menu page (built, it has no mockup):
   - Opens from "View full menu". Category tabs use the same chips as Explore and stay on screen while scrolling.
   - Search looks in the whole menu, so it goes back to the "All" tab.

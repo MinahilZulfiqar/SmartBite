@@ -1,0 +1,261 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/data/models/chat_search.dart';
+import 'package:smartbite/data/models/menu.dart';
+import 'package:smartbite/data/models/restaurant.dart';
+import 'package:smartbite/features/budget/widgets/budget_plan_card.dart';
+import 'package:smartbite/features/restaurant/restaurant_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
+
+import 'fakes.dart';
+
+Restaurant place(String name, String area) => Restaurant(
+  id: name,
+  name: name,
+  category: Category.desi,
+  area: area,
+  menus: const [
+    Menu(
+      id: 'm',
+      name: 'Main menu',
+      items: [
+        MenuItem(
+          id: 'k',
+          name: 'Chicken Karahi',
+          portion: Portion.full,
+          price: 2300,
+          course: Course.main,
+          serves: 4,
+        ),
+      ],
+    ),
+  ],
+);
+
+final dera = place('Lahori Dera', 'Fort Road');
+const karahi = ChatFilters(search: 'karahi', people: 4, budget: 3000);
+
+void main() {
+  late FakeChatRepository chat;
+  setUp(() => chat = FakeChatRepository());
+
+  Future<void> openChat(
+    WidgetTester tester, {
+    FakeRestaurantRepository? restaurants,
+    FakeAuthRepository? auth,
+    Size size = const Size(400, 800),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      testApp(
+        chat: chat,
+        auth: auth,
+        restaurants:
+            restaurants ?? FakeRestaurantRepository(() async => [dera]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Assistant'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> ask(WidgetTester tester, String message) async {
+    await tester.enterText(find.byType(TextField).last, message);
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder button) async {
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('A budget question shows the reply and a real meal', (
+    tester,
+  ) async {
+    chat.onUnderstand = (_) async => karahi;
+    await openChat(tester);
+    await ask(tester, '  karahi for 4 under 3000 ');
+
+    expect(chat.messages, ['karahi for 4 under 3000']);
+    expect(chat.areas, ['Fort Road']);
+    expect(chat.facts.single['budget'], 3000);
+    expect(find.text('A reply from the AI.'), findsOneWidget);
+    expect(find.text('Rs. 2,300'), findsWidgets);
+    expect(find.text('Coffee shops in DHA'), findsNothing); // examples gone
+
+    await tap(tester, find.byType(BudgetPlanCard));
+    expect(find.byType(RestaurantScreen), findsOneWidget);
+  });
+
+  testWidgets('An example can be tapped, and a new chat starts empty', (
+    tester,
+  ) async {
+    await openChat(tester);
+    await tap(tester, find.text('Where can I get karahi?'));
+    expect(chat.messages, ['Where can I get karahi?']);
+    expect(find.textContaining('I can help you find food'), findsOneWidget);
+    expect(chat.facts, isEmpty); // our own text, so no second request
+
+    await tap(tester, find.byTooltip('New chat'));
+    expect(find.textContaining('I can help you find food'), findsNothing);
+    expect(find.text('Where can I get karahi?'), findsOneWidget); // example
+  });
+
+  testWidgets('While waiting: a sign, no second message, and new chat drops '
+      'the old answer', (tester) async {
+    final answer = Completer<ChatFilters>();
+    chat.onUnderstand = (_) => answer.future;
+    await openChat(tester);
+    await tester.enterText(find.byType(TextField).last, 'karahi');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Looking for food...'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'pizza');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(chat.messages, ['karahi']);
+    // The text is still there, so nothing is lost
+    expect(find.text('pizza'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pumpAndSettle();
+    answer.complete(karahi);
+    await tester.pumpAndSettle();
+    expect(find.byType(BudgetPlanCard), findsNothing);
+    expect(find.text('Looking for food...'), findsNothing);
+  });
+
+  testWidgets('Remembers the last food question, also after "thanks"', (
+    tester,
+  ) async {
+    chat.onUnderstand = (message) async =>
+        message == 'thanks' ? const ChatFilters(isAboutFood: false) : karahi;
+    await openChat(tester);
+    await ask(tester, 'karahi for 4');
+    await ask(tester, 'thanks');
+    await ask(tester, 'and for 5 people?');
+    expect(chat.earlier.first, isNull);
+    expect(chat.earlier[1]!.search, 'karahi');
+    expect(chat.earlier[2]!.search, 'karahi');
+
+    await tap(tester, find.byTooltip('New chat'));
+    await ask(tester, 'hello');
+    expect(chat.earlier.last, isNull);
+  });
+
+  testWidgets('Both AIs busy: try again or open Explore', (tester) async {
+    chat.onUnderstand = (_) async => throw const FunctionException(status: 503);
+    await openChat(tester);
+    await ask(tester, 'karahi');
+    expect(find.textContaining('busy right now'), findsOneWidget);
+
+    chat.onUnderstand = (_) async => karahi;
+    await tap(tester, find.text('Try again'));
+    expect(chat.messages, ['karahi', 'karahi']);
+    expect(find.textContaining('busy right now'), findsNothing);
+    expect(find.byType(BudgetPlanCard), findsOneWidget);
+
+    chat.onUnderstand = (_) async => throw TimeoutException('slow');
+    await ask(tester, 'pizza');
+    expect(find.textContaining('Check your internet'), findsOneWidget);
+    await tap(tester, find.text('Open Explore'));
+    expect(find.text('Restaurant, cuisine or dish'), findsOneWidget);
+  });
+
+  testWidgets('Restaurants that did not load are loaded again', (tester) async {
+    final restaurants = FakeRestaurantRepository(() async => throw 'offline');
+    chat.onUnderstand = (_) async => karahi;
+    await openChat(tester, restaurants: restaurants);
+    await ask(tester, 'karahi');
+    expect(find.textContaining('Check your internet'), findsOneWidget);
+    restaurants.load = () async => [dera];
+    await tap(tester, find.text('Try again'));
+    expect(find.byType(BudgetPlanCard), findsOneWidget);
+  });
+
+  testWidgets('Reply fails: our own text with the cards', (tester) async {
+    chat.onUnderstand = (_) async => karahi;
+    chat.onReply = () async => throw const FunctionException(status: 503);
+    await openChat(tester);
+    await ask(tester, 'karahi');
+    expect(
+      find.text('Here is what fits your budget of Rs. 3,000.'),
+      findsOneWidget,
+    );
+    expect(find.byType(BudgetPlanCard), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('Another area: the app says so, whatever the AI writes', (
+    tester,
+  ) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'karahi', area: 'Gulberg');
+    await openChat(tester);
+    await ask(tester, 'karahi in gulberg');
+    expect(
+      find.text('Nothing found in Gulberg. Showing other areas.'),
+      findsOneWidget,
+    );
+    expect(find.text('Lahori Dera'), findsOneWidget);
+  });
+
+  testWidgets('A low budget shows the lowest one and its restaurant', (
+    tester,
+  ) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'karahi', people: 4, budget: 500);
+    chat.onReply = () async => throw 'busy';
+    await openChat(tester);
+    await ask(tester, 'karahi for 4 under 500');
+    expect(find.textContaining('for 4 people is Rs. 2,300'), findsOneWidget);
+    expect(find.text('Lahori Dera'), findsOneWidget);
+  });
+
+  testWidgets('More than three places: see all in Explore', (tester) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'karahi', area: 'DHA');
+    await openChat(
+      tester,
+      restaurants: FakeRestaurantRepository(
+        () async => [
+          for (final name in ['A1', 'B1', 'C1', 'D1'])
+            place(name, 'DHA Phase 5'),
+          dera,
+        ],
+      ),
+    );
+    await ask(tester, 'karahi in dha');
+    await tap(tester, find.text('See all 4 in Explore'));
+    expect(find.widgetWithText(TextField, 'karahi'), findsOneWidget);
+    expect(find.textContaining('4 restaurants'), findsOneWidget);
+  });
+
+  testWidgets('The chat is empty after a logout', (tester) async {
+    final auth = FakeAuthRepository(loggedIn: true);
+    await openChat(tester, auth: auth);
+    await ask(tester, 'my secret craving');
+    await auth.logOut();
+    await tester.pumpAndSettle();
+    // Guests can stay on this tab, but they see a new chat
+    expect(find.text('SmartBite AI'), findsOneWidget);
+    expect(find.text('my secret craving'), findsNothing);
+  });
+
+  testWidgets('Fits a small phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    chat.onUnderstand = (_) async => karahi;
+    await openChat(tester, size: const Size(320, 568));
+    await ask(tester, 'karahi for 4 people please, somewhere near Fort Road');
+    expect(tester.takeException(), isNull);
+  });
+}

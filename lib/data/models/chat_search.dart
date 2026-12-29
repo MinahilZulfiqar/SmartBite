@@ -99,9 +99,9 @@ class ChatResult {
     final facts = _facts(now);
     if (facts == null || !isOtherArea) return facts;
     return {
+      // Only a fact. The AI copied an instruction word for word.
       'important':
-          'Nothing was found in ${filters.area}. These results are from other '
-          'areas, so say that first.',
+          'No match in ${filters.area}. The results are from other areas.',
       ...facts,
     };
   }
@@ -133,11 +133,9 @@ class ChatResult {
           {
             'restaurant': meal.restaurant.name,
             'area': meal.restaurant.area,
-            'items': [
-              for (final line in meal.lines)
-                '${line.quantity} x ${line.item.name} '
-                    '(${line.item.portion.label})',
-            ],
+            // Only the first dish. With all of them, the AI repeated
+            // everything that the card already shows.
+            'main_dish': meal.lines.first.item.name,
             'total': meal.total,
             'per_person': meal.perPerson,
             'money_left': meal.moneyLeft,

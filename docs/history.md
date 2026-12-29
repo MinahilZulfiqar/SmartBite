@@ -136,3 +136,9 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - The budget rules can now plan around a dish. Names and sections count first, and descriptions only when they find nothing.
 - When an area has nothing, it shows other areas and says so. At night it shows the closed places instead of a meal.
 - Tried with a copy of the real data. Tests are in `test/chat_search_test.dart`.
+
+**Chatbot, part 3: the chat page**
+- `chat_repository.dart` talks to the Supabase function. `chat_provider.dart` runs the three steps and remembers the last food question. `chatbot_screen.dart` shows the messages.
+- When the AI cannot write the reply, the app shows the cards with its own text. When both AIs fail or there is no internet, it shows "Try again" and "Open Explore".
+- The AI gets only the main dish and total of each meal, because it repeated everything that the cards show.
+- Tests are in `test/chatbot_test.dart`.

@@ -8,12 +8,14 @@ import 'package:smartbite/core/utils/pick_photo.dart';
 import 'package:smartbite/data/models/admin_deal.dart';
 import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
+import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/models/restaurant_link.dart';
 import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
+import 'package:smartbite/data/repositories/chat_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:smartbite/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
@@ -27,6 +29,37 @@ class FakeRestaurantRepository implements RestaurantRepository {
 
   @override
   Future<List<Restaurant>> getPublishedRestaurants() => load();
+}
+
+class FakeChatRepository implements ChatRepository {
+  /// What the AI understands from a message, and what it replies.
+  Future<ChatFilters> Function(String message) onUnderstand = (_) async =>
+      const ChatFilters(isAboutFood: false);
+  Future<String> Function() onReply = () async => 'A reply from the AI.';
+
+  /// What the app sent, in order.
+  final messages = <String>[];
+  final earlier = <ChatFilters?>[];
+  final facts = <Map<String, dynamic>>[];
+  List<String> areas = [];
+
+  @override
+  Future<ChatFilters> understand(
+    String message, {
+    required List<String> areas,
+    ChatFilters? earlier,
+  }) {
+    messages.add(message);
+    this.earlier.add(earlier);
+    this.areas = areas;
+    return onUnderstand(message);
+  }
+
+  @override
+  Future<String> writeReply(String message, Map<String, dynamic> facts) {
+    this.facts.add(facts);
+    return onReply();
+  }
 }
 
 class FakeAdminRepository implements AdminRepository {
@@ -230,6 +263,7 @@ Widget testApp({
   FakeRestaurantRepository? restaurants,
   FakeAuthRepository? auth,
   FakeAdminRepository? admin,
+  FakeChatRepository? chat,
   Future<bool> Function(Uri link)? openLink,
   Future<Uint8List?> Function()? pickPhoto,
 }) => ProviderScope(
@@ -243,6 +277,7 @@ Widget testApp({
     adminRepositoryProvider.overrideWithValue(
       admin ?? FakeAdminRepository(() async => []),
     ),
+    chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
     pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),

@@ -11,19 +11,20 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
 | 5 | Compare and budget suggestions | Built and tested. Budget is still to check on the phone |
-| 6 | Chatbot | The Supabase function is live and the search step is built and tested. The chat page is not started |
+| 6 | Chatbot | All three parts are built: the Supabase function, the search step and the chat page. Not checked on the phone yet |
 | 7 | Bug fixes, install on phone, demo practice | Not started |
 
-- `flutter analyze` shows no issues and all 205 tests pass.
+- `flutter analyze` shows no issues and all 233 tests pass.
 - The code up to `4561917` (Compare and the search fixes) is on GitHub.
 
 ## Next step
 
 1. Finish the phone checks below.
-2. Chat page: send the message to the function `chat`, run `searchForChat` (`chat_search.dart`), and show the reply with cards.
+2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
 
 ## Still to check on the phone
 
+- AI Assistant: an example question, your own question, a follow-up such as "and for 6 people?", and a question with the internet off.
 - Budget suggestions: open the card on Home, try a normal budget and a very low one.
 - Dish form: choose a course and the number of people, save, and open the dish again.
 - Search "chicken" and "burger" in Explore, and scroll through the results.
