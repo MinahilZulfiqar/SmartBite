@@ -15,7 +15,8 @@ class RestaurantRepository {
   // Tables in brackets are joined by Supabase, so one request brings everything.
   static const _columns = '''
     id, name, description, category, cuisines, area, address, phone,
-    cover_image_url, opening_hours, availability_status, is_sample,
+    cover_image_url, opening_hours, availability_status,
+    availability_updated_at, is_sample,
     menus(id, name, menu_items(
       id, name, description, section, portion, price, price_verified_at,
       image_url, is_available

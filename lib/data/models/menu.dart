@@ -39,7 +39,9 @@ class MenuItem {
       section: json['section'] as String?,
       portion: Portion.fromCode(json['portion'] as String),
       price: json['price'] as int,
-      priceVerifiedAt: verifiedAt == null ? null : DateTime.parse(verifiedAt),
+      priceVerifiedAt: verifiedAt == null
+          ? null
+          : DateTime.parse(verifiedAt).toLocal(),
       imageUrl: json['image_url'] as String?,
       isAvailable: json['is_available'] as bool,
     );
@@ -54,7 +56,20 @@ class MenuItem {
   final DateTime? priceVerifiedAt; // empty = never checked
   final String? imageUrl;
   final bool isAvailable;
+
+  /// We work this out on the phone, because it changes as days pass.
+  PriceStatus priceStatusAt(DateTime now) {
+    final verifiedAt = priceVerifiedAt;
+    if (verifiedAt == null) return PriceStatus.unverified;
+    return now.difference(verifiedAt) > const Duration(days: 30)
+        ? PriceStatus.due
+        : PriceStatus.verified;
+  }
 }
+
+/// Verified = checked in the last 30 days, due = checked longer ago,
+/// unverified = never checked.
+enum PriceStatus { verified, due, unverified }
 
 /// [code] is the value in the database, [label] is what the user sees.
 enum Portion {

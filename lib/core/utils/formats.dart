@@ -19,6 +19,35 @@ String formatDay(DateTime date) {
   return '${date.day} ${months[date.month - 1]}';
 }
 
+/// For example "28 Dec 2026, 4:55 PM".
+String formatDateTime(DateTime date) =>
+    '${formatDay(date)} ${date.year}, '
+    '${formatMinutes(date.hour * 60 + date.minute)}';
+
+/// "today", "yesterday" or "2 days ago". Counts calendar days, not 24 hours.
+String daysAgo(DateTime date, DateTime now) {
+  // UTC days always have 24 hours, so the difference is a whole number
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+  return switch (days) {
+    <= 0 => 'today',
+    1 => 'yesterday',
+    _ => '$days days ago',
+  };
+}
+
+/// Minutes after midnight as a time. 1410 becomes "11:30 PM".
+String formatMinutes(int minutes) {
+  final hour = minutes ~/ 60 % 24;
+  final minute = (minutes % 60).toString().padLeft(2, '0');
+  // 0 and 12 are both written as 12
+  final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+  return '$hour12:$minute ${hour < 12 ? 'AM' : 'PM'}';
+}
+
 /// "Ayesha Khan" becomes "AK".
 String initialsOf(String name) => name
     .split(' ')

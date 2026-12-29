@@ -29,6 +29,7 @@ class AppColors {
   static const successLight = Color(0xFFE6FDEE);
   static const warning = Color(0xFF8A5A00);
   static const warningLight = Color(0xFFFDF8E4);
+  static const orangeLight = Color(0xFFFFE6CC); // price verification due
   static const danger = Color(0xFFB3202E);
   static const dangerLight = Color(0xFFFDE6EA);
   static const star = Color(0xFFD98614);

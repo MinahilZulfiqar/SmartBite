@@ -60,7 +60,7 @@
 - Added discount codes: `supabase/migrations/20261229130000_add_promo_codes.sql`. Run on Supabase.
 - Finished the Explore design: restaurant cards, number of results, quick chips (All, Open now, With deals and categories) and a filter sheet for price, cuisine and area.
 - "Open now" uses the opening hours and the phone's time, also for places that close after midnight. The logic is in `lib/data/models/opening_hours.dart`.
-- Added a placeholder restaurant page. The real one is built on Day 3.
+- Started Day 3. The restaurant page (`lib/features/restaurant/`) shows the photo, details, today's hours, phone, reported availability, active deals, a few dishes and one small price status label for the whole menu.
 - Added pull to refresh on Home and Explore. If it fails, the old list stays and a message shows.
 
 **Problems we fixed**
@@ -73,9 +73,11 @@
 |---|---|---|
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
+| 3 | Restaurant page, full menu, links | Started: restaurant page done |
 
 **Next step**
-1. Start Day 3 with the restaurant page: details, hours, deals, full menu, price status and the order and booking links.
+1. Build the full menu page.
+2. Then the Order Online, Book a Table and Call to Book buttons.
 
 **Later**
 - Before the demo: connect a separate email service (custom SMTP), so other people can sign up. Check that Confirm email is on.

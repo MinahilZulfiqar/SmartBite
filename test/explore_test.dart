@@ -26,7 +26,7 @@ Restaurant place(
   area: area,
   cuisines: [cuisine],
   openingHours: alwaysOpen,
-  isClosedForNow: closed,
+  availability: closed ? Availability.temporarilyClosed : Availability.open,
   menus: [
     Menu(
       id: 'm',

@@ -10,18 +10,21 @@ import '../utils/formats.dart';
 import 'deal_badge.dart';
 
 /// One deal. Home shows the short version, the deals screen also shows the
-/// terms and the discount code. Tapping it opens the restaurant.
+/// terms and the discount code. Tapping it opens the restaurant, except on the
+/// page of that restaurant.
 class DealCard extends StatelessWidget {
   const DealCard({
     super.key,
     required this.deal,
     required this.restaurant,
     this.showDetails = false,
+    this.linkToRestaurant = true,
   });
 
   final Deal deal;
   final Restaurant restaurant;
   final bool showDetails;
+  final bool linkToRestaurant;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,9 @@ class DealCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias, // keeps the tap effect inside corners
       child: InkWell(
-        onTap: () => context.push(AppRoutes.restaurant(restaurant.id)),
+        onTap: linkToRestaurant
+            ? () => context.push(AppRoutes.restaurant(restaurant.id))
+            : null,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
@@ -42,7 +47,8 @@ class DealCard extends StatelessWidget {
               DealBadge(deal: deal),
               const SizedBox(height: AppSpacing.xs),
               Text(deal.title, style: text.titleMedium),
-              Text(restaurant.name, style: text.bodyMedium),
+              if (linkToRestaurant)
+                Text(restaurant.name, style: text.bodyMedium),
               // Normal deals need nothing special, so they have no line.
               switch (deal.type) {
                 DealType.restaurant => const SizedBox.shrink(),

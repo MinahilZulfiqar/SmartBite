@@ -17,7 +17,8 @@ class Restaurant {
     this.phone,
     this.coverImageUrl,
     this.openingHours = const OpeningHours({}),
-    this.isClosedForNow = false,
+    this.availability = Availability.open,
+    this.availabilityUpdatedAt,
     this.isSample = false,
     this.menus = const [],
     this.deals = const [],
@@ -38,7 +39,10 @@ class Restaurant {
     openingHours: OpeningHours.fromJson(
       json['opening_hours'] as Map<String, dynamic>,
     ),
-    isClosedForNow: json['availability_status'] != 'open',
+    availability: Availability.fromCode(json['availability_status'] as String),
+    availabilityUpdatedAt: DateTime.parse(
+      json['availability_updated_at'] as String,
+    ).toLocal(), // the database uses UTC
     isSample: json['is_sample'] as bool,
     menus: [
       for (final menu in json['menus'] as List)
@@ -65,8 +69,9 @@ class Restaurant {
   final String? coverImageUrl;
   final OpeningHours openingHours;
 
-  /// Closed for some time or for good, whatever the opening hours say.
-  final bool isClosedForNow;
+  /// Reported by an admin. When it is not open, the opening hours do not count.
+  final Availability availability;
+  final DateTime? availabilityUpdatedAt;
   final bool isSample; // true = made-up demo data
   final List<Menu> menus;
 
@@ -77,9 +82,24 @@ class Restaurant {
   /// Every dish from every menu, in one list.
   List<MenuItem> get allItems => [for (final menu in menus) ...menu.items];
 
+  /// Dishes that people can order now. Prices and their status use only these.
+  Iterable<MenuItem> get availableItems =>
+      allItems.where((dish) => dish.isAvailable);
+
+  /// One price status for the whole menu, or null without dishes. It is
+  /// verified only when every price is, and unverified when none was ever
+  /// checked. Everything in between is due.
+  PriceStatus? priceStatusAt(DateTime now) {
+    final statuses = {
+      for (final dish in availableItems) dish.priceStatusAt(now),
+    };
+    if (statuses.isEmpty) return null;
+    return statuses.length == 1 ? statuses.first : PriceStatus.due;
+  }
+
   /// Null when we do not know the opening hours.
   bool? isOpenAt(DateTime now) {
-    if (isClosedForNow) return false;
+    if (availability != Availability.open) return false;
     return openingHours.isUnknown ? null : openingHours.isOpenAt(now);
   }
 
@@ -97,10 +117,24 @@ class Restaurant {
     return prices.isEmpty ? null : prices[prices.length ~/ 2];
   }
 
-  List<int> get _sortedPrices => [
-    for (final item in allItems)
-      if (item.isAvailable) item.price,
-  ]..sort();
+  List<int> get _sortedPrices =>
+      [for (final dish in availableItems) dish.price]..sort();
+}
+
+/// Is the restaurant running at all? [code] is the value in the database,
+/// [label] is what the user sees.
+enum Availability {
+  open('open', 'Open as usual'),
+  temporarilyClosed('temporarily_closed', 'Temporarily closed'),
+  permanentlyClosed('permanently_closed', 'Permanently closed');
+
+  const Availability(this.code, this.label);
+
+  static Availability fromCode(String code) =>
+      values.firstWhere((availability) => availability.code == code);
+
+  final String code;
+  final String label;
 }
 
 /// The four browse categories. [code] is the value in the database, [label] is

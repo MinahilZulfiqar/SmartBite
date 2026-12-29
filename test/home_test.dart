@@ -6,6 +6,7 @@ import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/features/home/widgets/home_header.dart';
+import 'package:smartbite/features/restaurant/restaurant_screen.dart';
 
 import 'fakes.dart';
 
@@ -298,10 +299,7 @@ void main() {
     await openHome(tester, [dera]);
     for (final card in ['Dinner Deal', 'From Rs. 1,480']) {
       await tap(tester, find.text(card));
-      expect(
-        find.text('The menu and details are coming soon.'),
-        findsOneWidget,
-      );
+      expect(find.byType(RestaurantScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('What are you craving?'), findsOneWidget);

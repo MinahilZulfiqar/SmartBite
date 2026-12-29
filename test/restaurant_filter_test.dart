@@ -28,6 +28,7 @@ Restaurant restaurant({
     'sat': {'open': '12:00', 'close': '01:00'},
   },
   'availability_status': status,
+  'availability_updated_at': '2026-12-28T11:55:00+00:00',
   'is_sample': true,
   'menus': [
     {
