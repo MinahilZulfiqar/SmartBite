@@ -189,6 +189,10 @@ Apply each one when we build that screen, not before.
   - One form for a dish with all its portions, and one price for each portion.
   - Prices are checked for the whole menu, not for each dish. One card at the top shows the price status and check date, and "Prices checked today" marks every price after a question.
   - "Save and add another" keeps the section and the portions.
+- Admin deals (built, it has no mockup):
+  - Opens from the "Deals" card of a restaurant. Deals are grouped: Active now, Starts later, and Ended.
+  - The form asks for a bank name only for a bank card deal, and for a promo code only for an SB Special deal.
+  - "All deals" in the admin menu lists the deals of every restaurant, the one that ends first on top. Deals in their last week say "Ends in 3 days". New deals are added only on the page of a restaurant.
 
 ## Folder structure
 

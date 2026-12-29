@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
+import 'package:smartbite/data/models/admin_deal.dart';
 import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
+import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/models/restaurant_link.dart';
@@ -116,6 +118,33 @@ class FakeAdminRepository implements AdminRepository {
   @override
   Future<void> deleteDish(String restaurantId, AdminDish dish) async =>
       _record('delete dish ${dish.name}');
+
+  /// What the deals page shows.
+  List<Deal> deals = [];
+  Deal? savedDeal;
+
+  /// What the page with all deals shows.
+  List<AdminDeal> allDeals = [];
+
+  @override
+  Future<List<AdminDeal>> getAllDeals() async => allDeals;
+
+  @override
+  Future<List<Deal>> getDeals(String restaurantId) async => deals;
+
+  @override
+  Future<void> saveDeal(
+    String restaurantId,
+    Deal deal, {
+    required bool isNew,
+  }) async {
+    savedDeal = deal; // also when it fails, to compare two tries
+    _record('${isNew ? 'add' : 'change'} deal ${deal.title}');
+  }
+
+  @override
+  Future<void> deleteDeal(String dealId) async =>
+      _record('delete deal $dealId');
 
   @override
   Future<void> deleteLink(String linkId) async =>

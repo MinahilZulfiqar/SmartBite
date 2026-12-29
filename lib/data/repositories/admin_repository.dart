@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FileOptions, PostgrestException, Supabase, SupabaseClient;
 
+import '../models/admin_deal.dart';
 import '../models/admin_menu.dart';
 import '../models/admin_restaurant.dart';
+import '../models/deal.dart';
 import '../models/menu.dart';
 import '../models/restaurant_link.dart';
 import 'restaurant_repository.dart';
@@ -167,6 +169,52 @@ class AdminRepository {
       .from('restaurant_links')
       .delete()
       .eq('id', linkId)
+      .select('id')
+      .single()
+      .timeout(_timeout);
+
+  static const _dealColumns = '''
+    id, title, description, discount_percent, deal_type, bank_name,
+    promo_code, starts_on, ends_on
+  ''';
+
+  /// The deals of all restaurants, also of drafts.
+  Future<List<AdminDeal>> getAllDeals() async {
+    final rows = await _client
+        .from('deals')
+        .select('$_dealColumns, restaurants(id, name, status)')
+        .order('title', ascending: true)
+        .timeout(_timeout);
+    return [for (final row in rows) AdminDeal.fromJson(row)];
+  }
+
+  /// All deals of one restaurant, also ended ones. DealGroups sorts them by
+  /// date.
+  Future<List<Deal>> getDeals(String restaurantId) async {
+    final rows = await _client
+        .from('deals')
+        .select(_dealColumns)
+        .eq('restaurant_id', restaurantId)
+        .order('title', ascending: true)
+        .timeout(_timeout);
+    return [for (final row in rows) Deal.fromJson(row)];
+  }
+
+  Future<void> saveDeal(String restaurantId, Deal deal, {required bool isNew}) {
+    final table = _client.from('deals');
+    final row = {...deal.toJson(), 'restaurant_id': restaurantId};
+    // The form makes the id. With "upsert", trying again after bad internet
+    // changes the same row and does not add a copy.
+    final change = isNew
+        ? table.upsert(row)
+        : table.update(row).eq('id', deal.id);
+    return change.select('id').single().timeout(_timeout);
+  }
+
+  Future<void> deleteDeal(String dealId) => _client
+      .from('deals')
+      .delete()
+      .eq('id', dealId)
       .select('id')
       .single()
       .timeout(_timeout);
@@ -384,14 +432,39 @@ final adminMenuProvider = FutureProvider.autoDispose.family<AdminMenu, String>((
   }
 }, retry: (retryCount, error) => null);
 
+/// All deals of one restaurant.
+final adminDealsProvider = FutureProvider.autoDispose
+    .family<List<Deal>, String>((ref, restaurantId) async {
+      try {
+        return await ref.watch(adminRepositoryProvider).getDeals(restaurantId);
+      } catch (error) {
+        debugPrint('Could not load deals $restaurantId: $error');
+        rethrow;
+      }
+    }, retry: (retryCount, error) => null);
+
+/// The deals of all restaurants.
+final adminAllDealsProvider = FutureProvider.autoDispose<List<AdminDeal>>((
+  ref,
+) async {
+  try {
+    return await ref.watch(adminRepositoryProvider).getAllDeals();
+  } catch (error) {
+    debugPrint('Could not load all deals: $error');
+    rethrow;
+  }
+}, retry: (retryCount, error) => null);
+
 /// Call this after every change, so all screens show it, also Home and Explore.
 /// After a delete, leave out [id], because there is nothing to load any more.
 void reloadRestaurants(WidgetRef ref, {String? id}) {
   ref.invalidate(adminRestaurantsProvider);
+  ref.invalidate(adminAllDealsProvider);
   ref.invalidate(publishedRestaurantsProvider);
   if (id != null) {
     ref.invalidate(adminRestaurantProvider(id));
     ref.invalidate(adminMenuProvider(id));
+    ref.invalidate(adminDealsProvider(id));
   }
 }
 

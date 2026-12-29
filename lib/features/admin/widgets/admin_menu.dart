@@ -30,6 +30,10 @@ class AdminMenu extends ConsumerWidget {
           child: const _Item(Icons.storefront_outlined, 'Restaurants'),
         ),
         PopupMenuItem(
+          onTap: () => context.push(AppRoutes.adminAllDeals),
+          child: const _Item(Icons.local_offer_outlined, 'All deals'),
+        ),
+        PopupMenuItem(
           onTap: () => context.go(AppRoutes.home),
           child: const _Item(Icons.home_outlined, 'Back to the app'),
         ),

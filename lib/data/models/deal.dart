@@ -24,6 +24,19 @@ class Deal {
     endsOn: DateTime.parse(json['ends_on'] as String),
   );
 
+  /// For saving. Days are sent without a time, for example "2026-12-29".
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'discount_percent': discountPercent,
+    'deal_type': type.code,
+    'bank_name': bankName,
+    'promo_code': promoCode,
+    'starts_on': startsOn.toIso8601String().split('T').first,
+    'ends_on': endsOn.toIso8601String().split('T').first,
+  };
+
   final String id;
   final String title;
   final String? description;
@@ -40,12 +53,18 @@ class Deal {
 
   /// We check this on the phone, not in the database, because saved data can
   /// be days old when the phone is offline.
-  bool isActiveOn(DateTime now) {
+  bool isActiveOn(DateTime now) => stateOn(now) == DealState.active;
+
+  DealState stateOn(DateTime now) {
     // Keep only the date, so a deal still counts for the whole last day
     final today = DateTime(now.year, now.month, now.day);
-    return !today.isBefore(startsOn) && !today.isAfter(endsOn);
+    if (today.isBefore(startsOn)) return DealState.upcoming;
+    return today.isAfter(endsOn) ? DealState.ended : DealState.active;
   }
 }
+
+/// People see only active deals. Admins see all of them.
+enum DealState { upcoming, active, ended }
 
 /// [code] is the value in the database.
 enum DealType {

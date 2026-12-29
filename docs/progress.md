@@ -22,6 +22,10 @@
 - Run the app with `flutter run --dart-define-from-file=.env`, or press F5 in VS Code.
 - Built login, sign up, forgot password, new password, guest mode and log out. Profile shows the name and email, or a Log in button for guests. All account code goes through `AuthRepository`.
 - Checked with 18 tests that use a fake login, and as a guest in the browser. Not tested yet with a real account and real emails.
+- Built the admin deals: `admin_deals_screen.dart` (active, later and ended deals, delete) and `deal_form_screen.dart` (type, bank name or promo code, title, discount, dates, terms). No database change was needed.
+- The end date cannot be before the start date. The calendar does not offer earlier days, the form checks it again, and the database refuses it too. A deal of one day is fine.
+- Checked saving and deleting deals on a temporary local database: 13 checks passed.
+- Added "All deals" to the admin menu (`admin_all_deals_screen.dart`): the deals of every restaurant, with the filters All, SB Special and Bank card discounts. `flutter analyze` shows no issues and all 159 tests pass.
 
 **Problems we fixed**
 - Build error "Unable to establish loopback connection": Java failed with the temp folder on C:. Using `D:\develop\tmp` as the temp folder for the build fixed it.
@@ -96,10 +100,11 @@
 | 1 | Setup, database, login, guest mode | Done |
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
-| 4 | Admin: restaurants, menus, deals | Started: login, dashboard, restaurants and menus are built |
+| 4 | Admin: restaurants, menus, deals | Built, to check on the phone |
 
-**Next step: Day 4, the other admin screens**
-1. A form for deals, with its own card on the admin page of a restaurant.
+**Next step: Day 5**
+1. Check the admin pages on the phone.
+2. Compare restaurants, then budget suggestions.
 
 **Still to check**
 - The admin pages on the phone with the real admin account, also a real photo upload.

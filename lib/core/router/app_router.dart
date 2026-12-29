@@ -5,10 +5,13 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 import '../../data/repositories/auth_repository.dart';
 import '../../features/admin/admin_dashboard_screen.dart';
 import '../../features/admin/admin_gate.dart';
+import '../../features/admin/admin_all_deals_screen.dart';
+import '../../features/admin/admin_deals_screen.dart';
 import '../../features/admin/admin_login_screen.dart';
 import '../../features/admin/admin_menu_screen.dart';
 import '../../features/admin/admin_restaurant_screen.dart';
 import '../../features/admin/admin_restaurants_screen.dart';
+import '../../features/admin/deal_form_screen.dart';
 import '../../features/admin/dish_form_screen.dart';
 import '../../features/admin/restaurant_form_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
@@ -40,6 +43,7 @@ class AppRoutes {
   static const adminLogin = '/login/admin';
   static const admin = '/admin'; // every admin page starts with this
   static const adminRestaurants = '/admin/restaurants';
+  static const adminAllDeals = '/admin/deals';
   static const adminNewRestaurant = '/admin/restaurants/new';
   static String adminRestaurant(String id) => '/admin/restaurants/$id';
   static String adminEditRestaurant(String id) => '/admin/restaurants/$id/edit';
@@ -47,6 +51,10 @@ class AppRoutes {
   static String adminNewDish(String id) => '/admin/restaurants/$id/menu/new';
   static String adminDish(String id, String dishId) =>
       '/admin/restaurants/$id/menu/$dishId';
+  static String adminDeals(String id) => '/admin/restaurants/$id/deals';
+  static String adminNewDeal(String id) => '/admin/restaurants/$id/deals/new';
+  static String adminDeal(String id, String dealId) =>
+      '/admin/restaurants/$id/deals/$dealId';
   static String restaurant(String id) => '/restaurant/$id';
   static String menu(String id) => '/restaurant/$id/menu';
 }
@@ -129,6 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.adminRestaurants,
             builder: (context, state) => const AdminRestaurantsScreen(),
           ),
+          GoRoute(
+            path: AppRoutes.adminAllDeals,
+            builder: (context, state) => const AdminAllDealsScreen(),
+          ),
           // "new" must come before ":id", or it would be read as an id
           GoRoute(
             path: AppRoutes.adminNewRestaurant,
@@ -144,6 +156,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.adminEditRestaurant(':id'),
             builder: (context, state) =>
                 RestaurantFormScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminDeals(':id'),
+            builder: (context, state) =>
+                AdminDealsScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminNewDeal(':id'),
+            builder: (context, state) =>
+                DealFormScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminDeal(':id', ':dealId'),
+            builder: (context, state) => DealFormScreen(
+              restaurantId: state.pathParameters['id']!,
+              dealId: state.pathParameters['dealId'],
+            ),
           ),
           GoRoute(
             path: AppRoutes.adminMenu(':id'),

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/map_point.dart';
+import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
@@ -269,6 +270,41 @@ void main() {
       dishRows = 0; // not allowed, or the dishes are gone
       await expectLater(
         repository.markMenuChecked(['m1']),
+        throwsA(isA<PostgrestException>()),
+      );
+    });
+
+    test('A new deal is added, an old one is changed', () async {
+      final deal = Deal(
+        id: 'd1',
+        title: 'Card Week',
+        type: DealType.bankCard,
+        bankName: 'Sample Bank',
+        startsOn: DateTime(2026, 12, 9),
+        endsOn: DateTime(2026, 12, 31),
+      );
+      await repository.saveDeal('r1', deal, isNew: true);
+      expect(requests.last, startsWith('POST /rest/v1/deals'));
+      expect(bodies.last, {
+        'id': 'd1',
+        'restaurant_id': 'r1',
+        'title': 'Card Week',
+        'description': null,
+        'discount_percent': null,
+        'deal_type': 'bank_card',
+        'bank_name': 'Sample Bank',
+        'promo_code': null,
+        'starts_on': '2026-12-09',
+        'ends_on': '2026-12-31',
+      });
+      await repository.saveDeal('r1', deal, isNew: false);
+      expect(requests.last, startsWith('PATCH /rest/v1/deals id=eq.d1'));
+      await repository.deleteDeal('d1');
+      expect(requests.last, startsWith('DELETE /rest/v1/deals id=eq.d1'));
+
+      rowExists = false; // deleted already, or not an admin
+      await expectLater(
+        repository.saveDeal('r1', deal, isNew: false),
         throwsA(isA<PostgrestException>()),
       );
     });

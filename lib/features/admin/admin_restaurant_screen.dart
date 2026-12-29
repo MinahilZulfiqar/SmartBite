@@ -13,8 +13,8 @@ import 'widgets/details_card.dart';
 import 'widgets/links_card.dart';
 import 'widgets/status_label.dart';
 
-/// Everything about one restaurant in one place: status, details, links and
-/// menu. Deals get their own card here when we build them.
+/// Everything about one restaurant in one place: status, details, links, menu
+/// and deals.
 class AdminRestaurantScreen extends ConsumerWidget {
   const AdminRestaurantScreen({super.key, required this.restaurantId});
 
@@ -172,19 +172,17 @@ class _ContentState extends ConsumerState<_Content> {
                     context.push(AppRoutes.adminEditRestaurant(restaurant.id)),
         ),
         LinksCard(restaurantId: restaurant.id, links: restaurant.links),
-        Card(
-          clipBehavior: Clip.antiAlias, // keeps the tap effect inside corners
-          child: ListTile(
-            leading: const Icon(Icons.menu_book_outlined),
-            title: Text('Menu', style: text.titleLarge),
-            subtitle: Text(_count(restaurant.dishCount, 'dish', 'dishes')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.adminMenu(restaurant.id)),
-          ),
+        _PageCard(
+          icon: Icons.menu_book_outlined,
+          title: 'Menu',
+          subtitle: _count(restaurant.dishCount, 'dish', 'dishes'),
+          page: AppRoutes.adminMenu(restaurant.id),
         ),
-        Text(
-          'Deals: ${restaurant.dealCount}',
-          style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
+        _PageCard(
+          icon: Icons.local_offer_outlined,
+          title: 'Deals',
+          subtitle: _count(restaurant.dealCount, 'deal', 'deals'),
+          page: AppRoutes.adminDeals(restaurant.id),
         ),
         TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: AppColors.danger),
@@ -195,6 +193,33 @@ class _ContentState extends ConsumerState<_Content> {
       ],
     );
   }
+}
+
+/// A card that opens another page.
+class _PageCard extends StatelessWidget {
+  const _PageCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.page,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String page;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias, // keeps the tap effect inside corners
+    child: ListTile(
+      leading: Icon(icon),
+      title: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(page),
+    ),
+  );
 }
 
 /// Things people will look for on the restaurant page.

@@ -28,6 +28,41 @@ int? parsePrice(String text) {
   return RegExp(r'^\d{1,9}$').hasMatch(digits) ? int.parse(digits) : null;
 }
 
+String? checkDealTitle(String? value) =>
+    _checkText(value, 'Please enter the title', 120);
+
+String? checkBankName(String? value) =>
+    _checkText(value, 'Please enter the bank name', 60);
+
+String? checkPromoCode(String? value) =>
+    _checkText(value, 'Please enter the promo code', 40);
+
+String? _checkText(String? value, String emptyMessage, int maxLength) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return emptyMessage;
+  return text.length > maxLength
+      ? 'Please use at most $maxLength letters'
+      : null;
+}
+
+/// Empty is fine, because "Buy 1 get 1" has no percentage.
+String? checkPercent(String? value) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return null;
+  final percent = RegExp(r'^\d{1,3}$').hasMatch(text) ? int.parse(text) : 0;
+  return percent >= 1 && percent <= 100
+      ? null
+      : 'Please enter a whole number from 1 to 100';
+}
+
+/// The same day is fine, for a deal of one day.
+String? checkEndDate(DateTime start, DateTime? end) {
+  if (end == null) return 'Please choose the end date';
+  return end.isBefore(start)
+      ? 'The end date cannot be before the start date'
+      : null;
+}
+
 /// Empty is fine, because not every restaurant shares its number.
 String? checkPhone(String? value) {
   final phone = value?.trim() ?? '';

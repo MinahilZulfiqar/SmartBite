@@ -71,3 +71,36 @@ class AdminField extends StatelessWidget {
     ),
   );
 }
+
+/// A label with chips under it. Exactly one is selected.
+class ChoiceField<T> extends StatelessWidget {
+  const ChoiceField({
+    super.key,
+    required this.label,
+    required this.choices,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final Map<T, String> choices;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => FieldLabel(
+    label: label,
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final MapEntry(:key, :value) in choices.entries)
+          ChoiceChip(
+            label: Text(value),
+            selected: key == selected,
+            onSelected: (_) => onSelected(key),
+          ),
+      ],
+    ),
+  );
+}

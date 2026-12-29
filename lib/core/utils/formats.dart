@@ -19,9 +19,12 @@ String formatDay(DateTime date) {
   return '${date.day} ${months[date.month - 1]}';
 }
 
+/// For example "28 Dec 2026".
+String formatDate(DateTime date) => '${formatDay(date)} ${date.year}';
+
 /// For example "28 Dec 2026, 4:55 PM".
 String formatDateTime(DateTime date) =>
-    '${formatDay(date)} ${date.year}, '
+    '${formatDate(date)}, '
     '${formatMinutes(date.hour * 60 + date.minute)}';
 
 /// "today", "yesterday" or "2 days ago". Counts calendar days, not 24 hours.

@@ -101,7 +101,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.md,
           children: [
-            _Choice(
+            ChoiceField(
               label: 'Button in the app',
               choices: {
                 for (final type in LinkType.values) type: linkTypeLabel(type),
@@ -109,7 +109,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
               selected: _type,
               onSelected: (type) => setState(() => _type = type),
             ),
-            _Choice(
+            ChoiceField(
               label: 'Where does it go?',
               choices: {
                 true: _websiteLabel,
@@ -149,36 +149,4 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
       ],
     );
   }
-}
-
-/// A label with chips under it. Exactly one is selected.
-class _Choice<T> extends StatelessWidget {
-  const _Choice({
-    required this.label,
-    required this.choices,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final Map<T, String> choices;
-  final T selected;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) => FieldLabel(
-    label: label,
-    child: Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        for (final MapEntry(:key, :value) in choices.entries)
-          ChoiceChip(
-            label: Text(value),
-            selected: key == selected,
-            onSelected: (_) => onSelected(key),
-          ),
-      ],
-    ),
-  );
 }
