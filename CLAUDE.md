@@ -169,6 +169,7 @@ Apply each one when we build that screen, not before.
   - The photo area is smaller when there is no photo.
   - "Compare" is at the bottom beside "View full menu". It changes to "Added", and a second tap removes the restaurant.
 - Compare (built):
+  - The same light top as Explore instead of the purple block, so the main pages look like one app.
   - Two restaurants, not more, because three columns make the text too small.
   - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (no reviews yet) and no distance (we do not use the phone's location).
   - "Lowest price" on the lower typical dish price, instead of "Best value" and "Affordability", because those are opinions. No label when both prices are the same.

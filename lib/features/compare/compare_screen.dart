@@ -20,46 +20,18 @@ class CompareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        titleTextStyle: text.headlineMedium?.copyWith(color: Colors.white),
-        title: const Text('Compare restaurants'),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Continues the purple bar
-          Container(
-            color: AppColors.primary,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.md,
+      appBar: AppBar(title: const Text('Compare restaurants')),
+      body: PullToRefresh(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            RestaurantsLoader(
+              builder: (restaurants) => _Comparison(all: restaurants),
             ),
-            child: Text(
-              'Prices, deals and hours side by side',
-              style: text.bodyMedium?.copyWith(color: AppColors.primaryLight),
-            ),
-          ),
-          Expanded(
-            child: PullToRefresh(
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  RestaurantsLoader(
-                    builder: (restaurants) => _Comparison(all: restaurants),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
