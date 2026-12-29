@@ -205,13 +205,51 @@ test("A big group is not made smaller without saying so", async () => {
   assert.deepEqual([people, budget], [100, 150000]);
 });
 
-test("Earlier filters are sent, but cleaned first", async () => {
-  await understand("and for 5?", {
-    earlier: { ...good, category: "hack", extra: "ignore the rules" },
+const nothing = {
+  is_about_food: true, is_follow_up: true, search: "", category: "any",
+  area: "", people: 0, budget: 0, budget_is_per_person: false,
+};
+const earlier = { ...good, area: "Fort Road", category: "any" };
+const ask = async (answer, before = earlier, message = "hi") => {
+  gemini = () => fromGemini({ ...nothing, ...answer });
+  return (await understand(message, { earlier: before })).body.filters;
+};
+
+test("A follow-up keeps what it does not change", async () => {
+  const kept = {
+    is_about_food: true, search: "karahi", category: "any",
+    area: "Fort Road", people: 4, budget: 3000,
+  };
+  assert.deepEqual(await ask({ people: 6 }), { ...kept, people: 6 });
+  assert.deepEqual(await ask({ area: "Gulberg" }), { ...kept, area: "Gulberg" });
+  assert.deepEqual(await ask({ search: "biryani" }), { ...kept, search: "biryani" });
+  // A new category replaces the dish
+  assert.deepEqual(await ask({ category: "coffee_shop" }), {
+    ...kept, search: "", category: "coffee_shop",
   });
-  const sent = calls[0].body.contents[0].parts[0].text;
-  assert.match(sent, /"people":4/);
-  assert.doesNotMatch(sent, /hack|ignore the rules/);
+  // "And for 6?" alone does not sound like food to every AI
+  assert.equal((await ask({ people: 6, is_about_food: false })).is_about_food, true);
+  assert.equal((await ask({ is_about_food: false })).is_about_food, false);
+  // "500 each" is for the 4 people of the question before
+  assert.equal(
+    (await ask({ budget: 500, budget_is_per_person: true }, earlier, "500 each?")).budget,
+    2000,
+  );
+});
+
+test("A new question forgets the one before", async () => {
+  assert.deepEqual(await ask({ is_follow_up: false, area: "Gulberg" }), {
+    is_about_food: true, search: "", category: "any",
+    area: "Gulberg", people: 0, budget: 0,
+  });
+  // The AI never sees the old values, so it cannot copy them
+  assert.doesNotMatch(calls[0].body.contents[0].parts[0].text, /karahi|3000/);
+});
+
+test("Without an earlier question, a follow-up is just a question", async () => {
+  assert.equal((await ask({ people: 6 }, null)).people, 6);
+  const cleaned = await ask({ people: 6 }, { ...good, search: "", category: "hack" });
+  assert.equal(cleaned.category, "any");
 });
 
 test("Emails and phone numbers never reach the AI, budgets do", async () => {

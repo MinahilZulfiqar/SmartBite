@@ -42,6 +42,7 @@ const FILTER_SCHEMA = {
   type: "object",
   properties: {
     is_about_food: { type: "boolean" },
+    is_follow_up: { type: "boolean" },
     search: { type: "string" },
     category: { type: "string", enum: CATEGORIES },
     area: { type: "string" },
@@ -50,7 +51,7 @@ const FILTER_SCHEMA = {
     budget_is_per_person: { type: "boolean" },
   },
   required: [
-    "is_about_food", "search", "category", "area", "people", "budget",
+    "is_about_food", "is_follow_up", "search", "category", "area", "people", "budget",
     "budget_is_per_person",
   ],
   additionalProperties: false,
@@ -81,9 +82,12 @@ to eat. Turn the message into search filters. Do not answer the message.
   "3k" is 3000. Never multiply it by the number of people. Otherwise 0.
 - budget_is_per_person: true only when the amount is for each person.
 
-EARLIER FILTERS are from the last message. When the new message only changes
-something, such as "and for 5 people?", keep the other earlier values. Their
-budget is for everyone together. When the message is a new request, ignore them.
+- is_follow_up: true only when the message changes a part of an earlier question
+  and is not complete without it: "and for 5 people?", "what about biryani?",
+  "in DHA instead", "under 2000?". False when it is a question of its own:
+  "food in gulberg", "smash burgers", "karahi for 4", "coffee shops in DHA".
+
+Fill the other fields only with what this message says, also for a follow-up.
 `;
 
 const REPLY_PROMPT = `
@@ -140,12 +144,15 @@ async function understand(message: string, body: Json): Promise<Response> {
 
   const result = await askAi({
     instructions: UNDERSTAND_PROMPT,
-    input: `KNOWN AREAS: ${JSON.stringify(areas)}\n` +
-      `EARLIER FILTERS: ${JSON.stringify(earlier)}\n` +
-      `MESSAGE: ${message}`,
+    input: `KNOWN AREAS: ${JSON.stringify(areas)}\nMESSAGE: ${message}`,
     schemaName: "filters",
     schema: FILTER_SCHEMA,
-    read: (json) => cleanFilters(json, message),
+    read: (json) => {
+      const isFollowUp = json.is_follow_up === true && earlier !== null;
+      return isFollowUp
+        ? addEarlier(cleanFilters(json, message, earlier.people), earlier)
+        : cleanFilters(json, message);
+    },
   });
   return result
     ? answer(200, { filters: result.value, ai: result.ai })
@@ -285,8 +292,17 @@ function secret(name: string): string {
   return value;
 }
 
+type Filters = {
+  is_about_food: boolean;
+  search: string;
+  category: string;
+  area: string;
+  people: number;
+  budget: number;
+};
+
 /** An AI can still send strange values, so we never use them unchecked. */
-function cleanFilters(json: Json, message = "") {
+function cleanFilters(json: Json, message = "", earlierPeople = 0): Filters {
   const text = (value: unknown) =>
     typeof value === "string" ? value.trim().slice(0, 60) : "";
   const number = (value: unknown, max: number) =>
@@ -299,7 +315,7 @@ function cleanFilters(json: Json, message = "") {
   // The budget rules need one amount for everyone. We multiply it here,
   // because AIs make mistakes with numbers.
   if (json.budget_is_per_person === true && budget > 0) {
-    const eaters = people || 1; // 0 stays 0, so the app can ask how many
+    const eaters = people || earlierPeople || 1; // 0 stays 0, so the app can ask how many
     // Sometimes the AI multiplied it already: "700 each" for 3 people came back
     // as 2100. Then the message has 700 in it, but not 2100.
     const amounts = amountsIn(message);
@@ -318,6 +334,27 @@ function cleanFilters(json: Json, message = "") {
     area: text(json.area),
     people,
     budget,
+  };
+}
+
+/**
+ * "And for 5 people?" keeps the dish, area and budget of the question before.
+ * Our own code does this. The AI also kept them for new questions, so "food in
+ * gulberg" searched for the karahi of the question before.
+ */
+function addEarlier(now: Filters, earlier: Filters): Filters {
+  // A new dish or category replaces both, or they would not fit together
+  const hasNewFood = now.search !== "" || now.category !== "any";
+  const food = hasNewFood ? now : earlier;
+  const saysSomething = hasNewFood || now.area !== "" || now.people > 0 ||
+    now.budget > 0;
+  return {
+    is_about_food: now.is_about_food || saysSomething,
+    search: food.search,
+    category: food.category,
+    area: now.area || earlier.area,
+    people: now.people || earlier.people,
+    budget: now.budget || earlier.budget,
   };
 }
 
