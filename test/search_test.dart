@@ -99,6 +99,60 @@ void main() {
     });
   });
 
+  test('The best matches come first, with their dishes', () {
+    final adda = place('Burger Adda', Category.fastFood, [
+      'Burgers | Zinger | Crispy chicken',
+    ]);
+    final all = [bean, dera, shack, adda];
+    List<String> order(String query) => [
+      for (final r in RestaurantFilter(query: query).apply(all, DateTime.now()))
+        r.name,
+    ];
+    List<String> dishes(String query, Restaurant restaurant) =>
+        RestaurantFilter(query: query).matchingDishes(restaurant);
+
+    // Adda has burger in its name. Shack has more burger dishes.
+    expect(order('burger'), ['Burger Adda', 'Grub Shack']);
+    expect(order('gulberg'), [for (final r in all) r.name]); // the old order
+    // Dera has one chicken dish and Adda too, so the old order stays
+    expect(order('chicken'), ['Lahori Dera', 'Burger Adda']);
+    final twoChicken = place('Two', Category.desi, [
+      'Main | Tikka | Grilled chicken',
+      'Main | Chicken Handi | Creamy',
+    ]);
+    all.add(twoChicken);
+    expect(order('chicken').first, 'Two');
+
+    // A name with the search word is first
+    expect(dishes('chicken', twoChicken), ['Chicken Handi', 'Tikka']);
+    expect(dishes('burger gulberg', shack), ['Smokey', 'Grub box 1']);
+    expect(dishes('kebab', dera), ['Family Platter']); // one wrong letter
+    expect(dishes('gulberg', shack), isEmpty);
+    expect(dishes('', shack), isEmpty);
+  });
+
+  testWidgets('The card shows at most two matching dishes', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.view.physicalSize = const Size(320, 1600); // small, large text
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final grill = place('Grill', Category.desi, [
+      for (final name in ['Tikka', 'Handi', 'Karahi', 'Boti'])
+        'Chicken | $name | Fresh',
+    ]);
+    await tester.pumpWidget(
+      testApp(restaurants: FakeRestaurantRepository(() async => [grill])),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tikka'), findsNothing); // no search yet
+    await tester.enterText(find.byType(TextField), 'chicken');
+    await tester.pumpAndSettle();
+    expect(find.text('Tikka, Handi +2 more'), findsOneWidget);
+  });
+
   test('Exact words come before words with a wrong letter', () {
     expect(matchesSearch('fries', 'fried fish'), false);
     expect(matchesSearch('fries', 'fried fish', allowSimilar: true), false);

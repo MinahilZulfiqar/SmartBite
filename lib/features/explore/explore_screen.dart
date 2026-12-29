@@ -6,7 +6,6 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pull_to_refresh.dart';
 import '../../core/widgets/restaurant_card.dart';
 import '../../core/widgets/restaurants_loader.dart';
-import '../../data/models/restaurant.dart';
 import '../../data/models/restaurant_filter.dart';
 import '../../data/repositories/restaurant_repository.dart';
 import 'explore_provider.dart';
@@ -36,15 +35,14 @@ class ExploreScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           const FilterChips(),
-          Expanded(
+          const Expanded(
             child: PullToRefresh(
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  RestaurantsLoader(
-                    builder: (restaurants) =>
-                        _Results(restaurants: restaurants),
+              child: CustomScrollView(
+                physics: AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.all(AppSpacing.md),
+                    sliver: _Results(),
                   ),
                 ],
               ),
@@ -97,12 +95,18 @@ class _FilterButton extends ConsumerWidget {
 
 /// The number of matches and their cards.
 class _Results extends ConsumerWidget {
-  const _Results({required this.restaurants});
-
-  final List<Restaurant> restaurants;
+  const _Results();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final restaurants = ref.watch(publishedRestaurantsProvider).value ?? [];
+    if (restaurants.isEmpty) {
+      // Shows loading, an error or "No restaurants yet" by itself
+      return SliverToBoxAdapter(
+        child: RestaurantsLoader(builder: (_) => const SizedBox.shrink()),
+      );
+    }
+
     final filter = ref.watch(exploreFilterProvider);
     final now = DateTime.now();
     final results = filter.apply(restaurants, now);
@@ -113,43 +117,54 @@ class _Results extends ConsumerWidget {
           .apply(restaurants, now)
           .length;
       if (filter.query.trim().isNotEmpty && hidden > 0) {
-        return EmptyState(
-          icon: Icons.filter_list_off,
-          title: 'Hidden by your filters',
-          message: hidden == 1
-              ? '1 restaurant matches your search, but not your filters.'
-              : '$hidden restaurants match your search, but not your filters.',
-          action: FilledButton(
-            onPressed: ref.read(exploreFilterProvider.notifier).clearFilters,
-            child: const Text('Remove filters'),
+        return SliverToBoxAdapter(
+          child: EmptyState(
+            icon: Icons.filter_list_off,
+            title: 'Hidden by your filters',
+            message: hidden == 1
+                ? '1 restaurant matches your search, but not your filters.'
+                : '$hidden restaurants match your search, but not your filters.',
+            action: FilledButton(
+              onPressed: ref.read(exploreFilterProvider.notifier).clearFilters,
+              child: const Text('Remove filters'),
+            ),
           ),
         );
       }
-      return EmptyState(
-        icon: Icons.search_off,
-        title: 'Nothing found',
-        message: 'Try another search, or remove some filters.',
-        action: OutlinedButton(
-          onPressed: ref.read(exploreFilterProvider.notifier).clear,
-          child: const Text('Clear search and filters'),
+      return SliverToBoxAdapter(
+        child: EmptyState(
+          icon: Icons.search_off,
+          title: 'Nothing found',
+          message: 'Try another search, or remove some filters.',
+          action: OutlinedButton(
+            onPressed: ref.read(exploreFilterProvider.notifier).clear,
+            child: const Text('Clear search and filters'),
+          ),
         ),
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.md,
-      children: [
-        Text(
-          results.length == 1
-              ? '1 restaurant in Lahore'
-              : '${results.length} restaurants in Lahore',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        for (final restaurant in results)
-          RestaurantCard(restaurant: restaurant),
-      ],
+    // Builds only the cards near the screen, so a long list stays fast
+    return SliverList.separated(
+      itemCount: results.length + 1, // the first row is the number of results
+      separatorBuilder: (context, index) =>
+          const SizedBox(height: AppSpacing.md),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Text(
+            results.length == 1
+                ? '1 restaurant in Lahore'
+                : '${results.length} restaurants in Lahore',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
+          );
+        }
+        final restaurant = results[index - 1];
+        return RestaurantCard(
+          restaurant: restaurant,
+          matchingDishes: filter.matchingDishes(restaurant),
+        );
+      },
     );
   }
 }

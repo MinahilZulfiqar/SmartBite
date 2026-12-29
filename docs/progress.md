@@ -96,6 +96,8 @@
 - Pushed Day 4 and the dish photos to GitHub.
 - Started Day 5. Built Compare in `lib/features/compare/`: choose two restaurants in the Compare tab or with the "Compare" button on a restaurant page, and see their prices, deals, opening status and area side by side. It uses the restaurants that are already loaded, so there is no database change.
 - Decided to compare only two restaurants, not three. `flutter analyze` shows no issues and all 179 tests pass. Checked in a browser with the real data, not on the phone yet.
+- Search results now show the best matches first: places that match by name, area or cuisine, then places with the most matching dishes. Each card shows up to two matching dishes, so people see why a place was found. All 186 tests pass. Checked in a browser with the real data, not on the phone yet.
+- Made search fast enough for more restaurants. A test with 50 made-up restaurants of 40 dishes took 348 ms for one search, and now takes 16 ms (on the computer). The app remembers the words of each dish, and Explore builds only the cards near the screen.
 
 **Problems we fixed**
 - Searching "burger" did not find Grub Shack, because Explore looked only at dish names. It now also looks at the section and description of dishes, and "burgers" finds "burger" (`lib/core/utils/search_text.dart`). Dishes that are not available no longer count.

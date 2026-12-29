@@ -158,6 +158,7 @@ Apply each one when we build that screen, not before.
   - The filter button is next to the search field, with the number of active choices. It opens a bottom sheet for price, cuisine and area.
   - Chips: All, Open now, With deals and the four categories. No rating chip until we build reviews.
   - Cards show "Open now" or "Closed now" and the typical dish price. The strip says "View menu" instead of "View verified menu", because not every price is verified.
+  - A search shows places that match by name, area or cuisine first, then places with the most matching dishes. Cards show at most two matching dishes, such as "Chicken Karahi, Chicken Handi +3 more", so people see why a place was found.
   - No map button until we build the map, and no "Sort: Recommended", because we have nothing real to sort by yet.
 
 - Restaurant page (built):

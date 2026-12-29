@@ -72,8 +72,37 @@ class RestaurantFilter {
           .where((r) => _matchesQuery(r, allowSimilar: true))
           .toList();
     }
-    return found.where((r) => _matchesFilters(r, now)).toList();
+    found = found.where((r) => _matchesFilters(r, now)).toList();
+    return searchWordsOf(query).isEmpty ? found : _bestFirst(found);
   }
+
+  /// First the places that match by name, area or cuisine, so "desi" starts
+  /// with desi restaurants. Then the places with the most matching dishes.
+  List<Restaurant> _bestFirst(List<Restaurant> found) {
+    final ranked = [
+      for (final (index, restaurant) in found.indexed)
+        (
+          restaurant: restaurant,
+          isPlaceMatch: matchesSearch(query, _placeText(restaurant)),
+          dishes: matchingDishes(restaurant).length,
+          index: index,
+        ),
+    ];
+    ranked.sort((a, b) {
+      if (a.isPlaceMatch != b.isPlaceMatch) return a.isPlaceMatch ? -1 : 1;
+      if (a.dishes != b.dishes) return b.dishes.compareTo(a.dishes);
+      return a.index.compareTo(b.index); // equal: keep the old order
+    });
+    return [for (final row in ranked) row.restaurant];
+  }
+
+  /// The names of the dishes that match the search text, for the cards. Empty
+  /// when the search is only about the place, such as "Gulberg".
+  List<String> matchingDishes(Restaurant restaurant) => _dishesFor(
+    restaurant,
+    // The same rule as in apply: similar words only without an exact match
+    allowSimilar: !_matchesQuery(restaurant),
+  );
 
   bool _matchesFilters(Restaurant restaurant, DateTime now) {
     if (categories.isNotEmpty && !categories.contains(restaurant.category)) {
@@ -95,36 +124,57 @@ class RestaurantFilter {
 
   /// Words can be about the place or about a dish, so "karahi fort road"
   /// finds a restaurant on Fort Road that sells karahi.
-  bool _matchesQuery(Restaurant restaurant, {bool allowSimilar = false}) {
-    final place = [
-      restaurant.name,
-      restaurant.category.label,
-      restaurant.area,
-      restaurant.address ?? '',
-      ...restaurant.cuisines,
-    ].join(' ');
-    if (matchesSearch(query, place, allowSimilar: allowSimilar)) return true;
+  bool _matchesQuery(Restaurant restaurant, {bool allowSimilar = false}) =>
+      matchesSearch(
+        query,
+        _placeText(restaurant),
+        allowSimilar: allowSimilar,
+      ) ||
+      _dishesFor(restaurant, allowSimilar: allowSimilar).isNotEmpty;
 
-    final placeWords = wordsOf(place);
-    final dishQuery = searchWordsOf(query)
+  String _placeText(Restaurant restaurant) => [
+    restaurant.name,
+    restaurant.category.label,
+    restaurant.area,
+    restaurant.address ?? '',
+    ...restaurant.cuisines,
+  ].join(' ');
+
+  List<String> _dishesFor(Restaurant restaurant, {required bool allowSimilar}) {
+    final placeWords = wordsOf(_placeText(restaurant));
+    final withoutPlace = searchWordsOf(query)
         .where((word) => !hasWord(placeWords, word, allowSimilar: allowSimilar))
         .join(' ');
-    // All other words must be about the same dish. Otherwise "ice cream" would
-    // find iced coffee and a creamy pasta.
-    for (final menu in restaurant.menus) {
-      for (final dish in menu.items) {
-        if (!dish.isAvailable) continue; // people cannot order it now
-        // The section and description too, because a burger can have a name
-        // without the word "burger"
-        final text =
-            '${dish.name} ${dish.section ?? menu.name} '
-            '${dish.description ?? ''}';
-        if (matchesSearch(dishQuery, text, allowSimilar: allowSimilar)) {
-          return true;
-        }
-      }
+
+    // First with every word. If no dish has them all, without the words about
+    // the place, so "burger gulberg" looks for "burger".
+    for (final dishQuery in [query, withoutPlace]) {
+      if (searchWordsOf(dishQuery).isEmpty) continue;
+      bool matches(String text) =>
+          matchesSearch(dishQuery, text, allowSimilar: allowSimilar);
+
+      final names = {
+        for (final menu in restaurant.menus)
+          for (final dish in menu.items)
+            // All words must be about the same dish. Otherwise "ice cream"
+            // would find iced coffee and a creamy pasta. The section and
+            // description count too, because a burger can have a name without
+            // the word "burger".
+            if (dish.isAvailable &&
+                matches(
+                  '${dish.name} ${dish.section ?? menu.name} '
+                  '${dish.description ?? ''}',
+                ))
+              dish.name,
+      };
+      if (names.isEmpty) continue;
+      // Names with the search word first, because they are the clearest
+      return [
+        ...names.where(matches),
+        ...names.where((name) => !matches(name)),
+      ];
     }
-    return false;
+    return [];
   }
 }
 

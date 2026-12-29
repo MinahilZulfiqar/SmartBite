@@ -6,8 +6,17 @@ const _ignored = {
   'restaurant', 'restaurants', 'the', 'with',
 };
 
+// Splitting text into words is slow, and every letter that people type
+// searches all dishes again. So we remember the words of each text.
+final _savedWords = <String, List<String>>{};
+
 /// "Grub-Shack, Café" becomes grub, shack, cafe.
-List<String> wordsOf(String text) => text
+List<String> wordsOf(String text) {
+  if (_savedWords.length > 50000) _savedWords.clear(); // saves memory
+  return _savedWords[text] ??= _split(text);
+}
+
+List<String> _split(String text) => text
     .toLowerCase()
     .replaceAll(RegExp('[éèê]'), 'e')
     .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)) // not a letter or number
@@ -26,13 +35,12 @@ List<String> searchWordsOf(String query) =>
 bool hasWord(List<String> words, String search, {bool allowSimilar = false}) {
   for (var i = 0; i < words.length; i++) {
     if (words[i].startsWith(search)) return true;
-    // "burgers" also finds "burger", and "sandwiches" finds "sandwich"
-    if (search == '${words[i]}s' || search == '${words[i]}es') return true;
-    // Written without a space: "grubshack" finds "grub shack"
-    if (search.startsWith(words[i]) &&
-        i + 1 < words.length &&
-        '${words[i]}${words[i + 1]}'.startsWith(search)) {
-      return true;
+    if (search.startsWith(words[i])) {
+      final rest = search.substring(words[i].length);
+      // "burgers" also finds "burger", and "sandwiches" finds "sandwich"
+      if (rest == 's' || rest == 'es') return true;
+      // Written without a space: "grubshack" finds "grub shack"
+      if (i + 1 < words.length && words[i + 1].startsWith(rest)) return true;
     }
     if (allowSimilar &&
         (_isTypo(search, words[i]) ||

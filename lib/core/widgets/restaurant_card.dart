@@ -10,9 +10,16 @@ import 'restaurant_photo.dart';
 
 /// Wide restaurant card for lists: photo on the left, details on the right.
 class RestaurantCard extends StatelessWidget {
-  const RestaurantCard({super.key, required this.restaurant});
+  const RestaurantCard({
+    super.key,
+    required this.restaurant,
+    this.matchingDishes = const [],
+  });
 
   final Restaurant restaurant;
+
+  /// Dishes that match the search, so people see why this place was found.
+  final List<String> matchingDishes;
 
   static const _photoWidth = 108.0;
 
@@ -33,6 +40,7 @@ class RestaurantCard extends StatelessWidget {
               child: _Details(
                 restaurant: restaurant,
                 isOpen: restaurant.isOpenAt(now),
+                matchingDishes: matchingDishes,
               ),
             ),
             Positioned(
@@ -65,10 +73,15 @@ class RestaurantCard extends StatelessWidget {
 }
 
 class _Details extends StatelessWidget {
-  const _Details({required this.restaurant, required this.isOpen});
+  const _Details({
+    required this.restaurant,
+    required this.isOpen,
+    required this.matchingDishes,
+  });
 
   final Restaurant restaurant;
   final bool? isOpen; // null when the opening hours are unknown
+  final List<String> matchingDishes;
 
   @override
   Widget build(BuildContext context) {
@@ -112,10 +125,41 @@ class _Details extends StatelessWidget {
               'Typical dish ${formatRupees(typicalPrice)}',
               style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
+          if (matchingDishes.isNotEmpty) _MatchingDishes(names: matchingDishes),
           const SizedBox(height: AppSpacing.xs),
           const _ViewMenuStrip(),
         ],
       ),
+    );
+  }
+}
+
+/// "Chicken Karahi, Chicken Handi +3 more". Only two names, so the cards stay
+/// short.
+class _MatchingDishes extends StatelessWidget {
+  const _MatchingDishes({required this.names});
+
+  final List<String> names;
+
+  static const _shown = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final more = names.length - _shown;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.xs,
+      children: [
+        const Icon(Icons.restaurant_menu, size: 16, color: AppColors.primary),
+        Expanded(
+          child: Text(
+            '${names.take(_shown).join(', ')}${more > 0 ? ' +$more more' : ''}',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.primary),
+          ),
+        ),
+      ],
     );
   }
 }
