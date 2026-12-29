@@ -11,7 +11,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
 | 5 | Compare and budget suggestions | Built and tested. Budget is still to check on the phone |
-| 6 | Chatbot | Not started |
+| 6 | Chatbot | The Supabase function is deployed and tested with the real AIs. The app part is not started |
 | 7 | Bug fixes, install on phone, demo practice | Not started |
 
 - `flutter analyze` shows no issues and all 205 tests pass.
@@ -20,7 +20,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 ## Next step
 
 1. Finish the phone checks below.
-2. Chatbot (Day 6). It uses the budget rules in `lib/data/models/budget_plan.dart`.
+2. Chatbot in the app: first the search step with our own rules (`budget_plan.dart` and `restaurant_filter.dart`), then the chat page.
 
 ## Still to check on the phone
 
@@ -35,6 +35,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Open problems
 
+- Chatbot: after about 15 quick requests in one minute both AIs refused, probably because of the free limits. One message needs two requests, so do not send many messages quickly in the demo.
 - Late at night the budget page finds nothing, because it skips closed restaurants. Do the demo when the sample restaurants are open (1 PM to 11 PM).
 - Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
 - Grub Shack: the opening time is saved as 11 PM (maybe 11 AM is right), and it has no cuisines, so the cuisine filter does not find it.

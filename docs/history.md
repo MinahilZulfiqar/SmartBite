@@ -122,3 +122,11 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - Moved `FieldLabel`, `ChoiceField` and the people buttons from the admin folder to `lib/core/widgets/`, because both areas use them.
 - Fixed: on a small phone with large text, "Use Rs. 960" would have crashed, because the form was scrolled away.
 - `flutter analyze` shows no issues and all 205 tests pass. Checked in a browser with the real data, not on the phone yet.
+
+**Chatbot, part 1 (Day 6)**
+- Wrote the Edge Function `supabase/functions/chat/index.ts`. Step "understand" turns a message into filters, and step "reply" writes a short answer about our own results. Gemini is asked first, then Groq.
+- It hides emails and phone numbers before the AI sees them, checks every value from the AI, and throws away a reply with a number that is not in our results.
+- Chose `gemini-3.6-flash`: stable, a free tier, and a "minimal" thinking level for speed. Google may use free tier messages to improve its products.
+- 12 tests with fake AI answers pass: `node --test supabase/tests/chat_test.mjs`. 17 tests pass now.
+- First test with the real AIs: correct answers, but 6 to 9 seconds. The logs showed that `gemini-3.6-flash` was too busy (503) or timed out, so Groq answered most messages. Changed to `gemini-3.5-flash-lite`, a 4 second wait, and a one-minute break from Gemini after a failure.
+- Second test: 0.7 to 4.6 seconds for each step. Fixed two mistakes that it found: "700 each" for 3 people was multiplied twice (6,300 instead of 2,100), and "bbq" got the category fast food.

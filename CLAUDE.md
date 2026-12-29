@@ -21,7 +21,7 @@ Flutter mobile app that helps people in Lahore decide where to eat. It puts rest
 | Security | Row Level Security |
 | Offline data | Drift (SQLite) |
 | OCR | google_mlkit_text_recognition (Android and iOS only) |
-| Main AI | Gemini Flash |
+| Main AI | Gemini Flash, `gemini-3.5-flash-lite` |
 | Backup AI | Groq, `openai/gpt-oss-20b` |
 | Maps | OpenStreetMap through flutter_map |
 | Release | Android first |
@@ -226,6 +226,7 @@ lib/
 supabase/
   migrations/    SQL files
   functions/     Edge Functions
+  tests/         tests for the Edge Functions
 docs/            report.pdf, progress.md
 ```
 
