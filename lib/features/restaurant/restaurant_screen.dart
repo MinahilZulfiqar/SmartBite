@@ -1,44 +1,29 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pull_to_refresh.dart';
-import '../../core/widgets/restaurants_loader.dart';
 import '../../data/models/restaurant.dart';
-import '../../data/repositories/restaurant_repository.dart';
 import 'widgets/dish_preview.dart';
 import 'widgets/photo_app_bar.dart';
+import 'widgets/restaurant_by_id.dart';
 import 'widgets/restaurant_deals.dart';
 import 'widgets/restaurant_info.dart';
 import 'widgets/restaurant_title.dart';
 
-/// Everything about one restaurant. The full menu and the order and booking
-/// buttons are the next part of Day 3.
-class RestaurantScreen extends ConsumerWidget {
+/// Everything about one restaurant. The order and booking buttons are the next
+/// part of Day 3.
+class RestaurantScreen extends StatelessWidget {
   const RestaurantScreen({super.key, required this.restaurantId});
 
   final String restaurantId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final restaurants = ref.watch(publishedRestaurantsProvider).value ?? [];
-    final matches = restaurants.where((r) => r.id == restaurantId);
-    if (matches.isNotEmpty) return _Details(restaurant: matches.first);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Restaurant')),
-      // Shows loading or an error by itself. If the list did load, the
-      // restaurant is simply not in it any more.
-      body: RestaurantsLoader(
-        builder: (_) => const EmptyState(
-          icon: Icons.search_off,
-          title: 'Restaurant not found',
-          message: 'It may have been removed.',
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RestaurantById(
+    id: restaurantId,
+    builder: (restaurant) => _Details(restaurant: restaurant),
+  );
 }
 
 class _Details extends StatelessWidget {
@@ -49,6 +34,10 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Always visible, so people do not have to scroll to find the menu
+      bottomNavigationBar: restaurant.availableItems.isEmpty
+          ? null
+          : _MenuButton(restaurant: restaurant),
       body: PullToRefresh(
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -75,6 +64,30 @@ class _Details extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.restaurant});
+
+  final Restaurant restaurant;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.all(AppSpacing.md),
+        child: FilledButton(
+          onPressed: () => context.push(AppRoutes.menu(restaurant.id)),
+          child: const Text('View full menu'),
         ),
       ),
     );

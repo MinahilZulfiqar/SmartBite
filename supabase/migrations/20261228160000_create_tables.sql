@@ -93,7 +93,7 @@ create table public.menu_items (
     check (portion in ('half', 'full', 'per_kg', 'serves_2')),
   price integer not null check (price > 0), -- whole rupees (PKR)
   -- When an admin last checked the price. Empty means "Unverified".
-  -- The app works out Verified or Verification Due (over 30 days) from this,
+  -- The app works out Verified or Verification Due (after 3 months) from this,
   -- because a saved status would become wrong as days pass.
   price_verified_at timestamptz,
   image_url text,

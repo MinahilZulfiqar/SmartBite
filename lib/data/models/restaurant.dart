@@ -87,8 +87,8 @@ class Restaurant {
       allItems.where((dish) => dish.isAvailable);
 
   /// One price status for the whole menu, or null without dishes. It is
-  /// verified only when every price is, and unverified when none was ever
-  /// checked. Everything in between is due.
+  /// verified only when every price is, and unverified only when every price
+  /// is. Everything in between is due.
   PriceStatus? priceStatusAt(DateTime now) {
     final statuses = {
       for (final dish in availableItems) dish.priceStatusAt(now),

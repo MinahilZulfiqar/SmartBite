@@ -61,14 +61,20 @@ class MenuItem {
   PriceStatus priceStatusAt(DateTime now) {
     final verifiedAt = priceVerifiedAt;
     if (verifiedAt == null) return PriceStatus.unverified;
-    return now.difference(verifiedAt) > const Duration(days: 30)
-        ? PriceStatus.due
-        : PriceStatus.verified;
+    if (verifiedAt.isBefore(_monthsBefore(now, 4))) {
+      return PriceStatus.unverified;
+    }
+    if (verifiedAt.isBefore(_monthsBefore(now, 3))) return PriceStatus.due;
+    return PriceStatus.verified;
   }
+
+  // Dart also understands month 0 and -1, as December and November of last year
+  static DateTime _monthsBefore(DateTime now, int months) =>
+      DateTime(now.year, now.month - months, now.day, now.hour, now.minute);
 }
 
-/// Verified = checked in the last 30 days, due = checked longer ago,
-/// unverified = never checked.
+/// Verified = checked in the last 3 months, due = checked 3 to 4 months ago,
+/// unverified = checked more than 4 months ago, or never.
 enum PriceStatus { verified, due, unverified }
 
 /// [code] is the value in the database, [label] is what the user sees.

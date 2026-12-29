@@ -137,7 +137,7 @@ void main() {
     expect(daysAgo(DateTime(2027, 1, 29, 12), now), '2 days ago');
   });
 
-  test('Price status changes after 30 days', () {
+  test('Price status changes after 3 and 4 months', () {
     final now = DateTime(2027, 1, 31, 12);
     PriceStatus status(DateTime? verifiedAt) => MenuItem(
       id: '1',
@@ -147,14 +147,17 @@ void main() {
       priceVerifiedAt: verifiedAt,
     ).priceStatusAt(now);
 
-    expect(status(DateTime(2027, 1, 1, 12)), PriceStatus.verified); // 30 days
-    expect(status(DateTime(2027, 1, 1, 11)), PriceStatus.due);
+    expect(status(DateTime(2026, 10, 31, 12)), PriceStatus.verified);
+    expect(status(DateTime(2026, 10, 31, 11)), PriceStatus.due);
+    expect(status(DateTime(2026, 10, 1, 12)), PriceStatus.due);
+    expect(status(DateTime(2026, 9, 30)), PriceStatus.unverified);
     expect(status(null), PriceStatus.unverified);
   });
 
   group('Price status label', () {
     final fresh = today.subtract(const Duration(days: 2));
-    final old = today.subtract(const Duration(days: 45));
+    final old = today.subtract(const Duration(days: 105)); // over 3 months
+    final veryOld = today.subtract(const Duration(days: 130)); // over 4
 
     // A restaurant with one dish for each date. Null = never checked.
     Restaurant place(List<DateTime?> dates) => Restaurant(
@@ -196,7 +199,8 @@ void main() {
       ),
       ([fresh, old], 'Verification due', AppColors.orangeLight),
       ([fresh, null], 'Verification due', AppColors.orangeLight),
-      ([null, null], 'Prices unverified', AppColors.dangerLight),
+      ([old, old], 'Verification due', AppColors.orangeLight),
+      ([null, veryOld], 'Prices unverified', AppColors.dangerLight),
     ]) {
       testWidgets('$label for $dates', (tester) async {
         await tester.pumpWidget(
