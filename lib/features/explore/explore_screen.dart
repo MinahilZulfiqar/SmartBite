@@ -11,6 +11,7 @@ import '../../core/widgets/restaurants_loader.dart';
 import '../../data/models/restaurant_filter.dart';
 import '../../data/repositories/restaurant_repository.dart';
 import 'explore_provider.dart';
+import 'widgets/dish_results.dart'; // DISH SEARCH
 import 'widgets/explore_search_field.dart';
 import 'widgets/filter_chips.dart';
 import 'widgets/filter_sheet.dart';
@@ -47,6 +48,13 @@ class ExploreScreen extends StatelessWidget {
               ],
             ),
           ),
+          // DISH SEARCH start
+          const SizedBox(height: AppSpacing.sm),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: ExploreTabs(),
+          ),
+          // DISH SEARCH end
           const SizedBox(height: AppSpacing.sm),
           const FilterChips(),
           const Expanded(
@@ -113,6 +121,11 @@ class _Results extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // DISH SEARCH start
+    final showsDishes = ref.watch(showDishesProvider);
+    if (showsDishes) return const DishResults();
+    // DISH SEARCH end
+
     final restaurants = ref.watch(publishedRestaurantsProvider).value ?? [];
     if (restaurants.isEmpty) {
       // Shows loading, an error or "No restaurants yet" by itself

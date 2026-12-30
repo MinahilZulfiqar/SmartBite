@@ -30,17 +30,37 @@ class ExploreFilterNotifier extends Notifier<RestaurantFilter> {
   void clearFilters() => state = RestaurantFilter(query: state.query);
 
   /// Turns everything off, also the search text.
-  void clear() => state = const RestaurantFilter();
+  void clear() {
+    ref.read(showDishesProvider.notifier).show(false); // DISH SEARCH
+    state = const RestaurantFilter();
+  }
 
   /// From Home: starts fresh, so an old search does not hide restaurants.
-  void showOnly(Category category) =>
-      state = RestaurantFilter(categories: {category});
+  void showOnly(Category category) {
+    ref.read(showDishesProvider.notifier).show(false); // DISH SEARCH
+    state = RestaurantFilter(categories: {category});
+  }
 }
 
 final exploreFilterProvider =
     NotifierProvider<ExploreFilterNotifier, RestaurantFilter>(
       ExploreFilterNotifier.new,
     );
+
+// DISH SEARCH start
+/// True while the "Dishes" tab of Explore is open. Home and the chatbot turn it
+/// off, because they send people to restaurants.
+class ShowDishesNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show(bool dishes) => state = dishes;
+}
+
+final showDishesProvider = NotifierProvider<ShowDishesNotifier, bool>(
+  ShowDishesNotifier.new,
+);
+// DISH SEARCH end
 
 /// Where the user is, while "Near me" is on. Null when it is off. It is
 /// forgotten when the app closes.

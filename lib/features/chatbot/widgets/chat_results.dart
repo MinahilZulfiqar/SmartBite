@@ -97,6 +97,8 @@ class ChatResults extends ConsumerWidget {
                           : {for (final place in shown) place.area},
                     ),
                   );
+              // DISH SEARCH: the next line
+              ref.read(showDishesProvider.notifier).show(false);
               context.go(AppRoutes.explore);
             },
             child: Text('See all ${result.totalFound} in Explore'),

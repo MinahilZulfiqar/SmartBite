@@ -19,8 +19,9 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 - Menu scanning, step 2, is deployed and tried with a real admin login (`supabase/tests/scan_menu_try.mjs`): all 8 dishes were right. Groq can send a broken "ñ" or long dash; then Gemini is asked, which takes about 13 seconds instead of 5. The function `scan-menu` turns the photo and text into a draft in `ocr_extractions`. Groq `qwen/qwen3.8-27b` (a preview model) first, then Gemini. All model names are in `supabase/functions/_shared/ai.ts`. "Find the dishes" in the app sends the photo and text to it. Then the draft page opens (`draft_screen.dart`): compare with the photo, correct dishes, choose courses, delete a draft. The button at the bottom adds the chosen dishes to the menu and closes the draft. `draft_plan.dart` compares with the menu first: the same dish is not added again, and another price only changes the price.
 - The map is built (`lib/features/map/`): the "Map" button on Explore shows the results as pins, and "Directions" on the restaurant page opens the phone's map app. "Near me" on Explore puts the nearest places first (`lib/core/utils/find_me.dart`, with `geolocator`). It asks for the location only after a tap, and the location stays on the phone.
 - Favourites are built: hearts on the cards and the restaurant page, a Favourites page in Profile, and offline. "See reviews on Google" is on the restaurant page. We do not build our own reviews.
+- Dish search is built: the "Dishes" tab in Explore lists a dish from every restaurant, the cheapest first. Minahil checked it on the phone.
 - The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
-- `flutter analyze` shows no issues and all 355 app tests and 31 function tests pass.
+- `flutter analyze` shows no issues and all 364 app tests and 31 function tests pass.
 - The newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step

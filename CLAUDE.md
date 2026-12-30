@@ -59,7 +59,7 @@ Check current docs for package versions and AI model names instead of relying on
 14. Favourites and preferences
 
 ### Only if there is time
-15. Dish search across restaurants (Dishes tab in Explore, cheapest first)
+15. Dish search across restaurants (Dishes tab in Explore, cheapest first) - built
 16. Report a wrong price
 17. Roman Urdu in the chatbot
 
@@ -182,6 +182,12 @@ Apply each one when we build that screen, not before.
   - A search shows places that match by name, area or cuisine first, then places with the most matching dishes. Cards show at most two matching dishes, such as "Chicken Karahi, Chicken Handi +3 more", so people see why a place was found.
   - A "Map" button at the top opens the map page. No "Sort: Recommended", because we have nothing real to sort by yet.
 
+- Dish search (built, it has no mockup):
+  - Easy to remove: other files mark its lines with `DISH SEARCH`, and the steps are at the top of `lib/data/models/dish_search.dart`.
+  - "Restaurants" and "Dishes" tabs under the search field of Explore, with the same search text. Home and the chatbot always open "Restaurants".
+  - Sorted by price only. Each portion is its own card and always shows its portion, because a half is cheaper but not always the better deal.
+  - Cards show the restaurant, area and price check, and open the restaurant page. "Near me" adds the distance but does not change the order.
+  - The filters choose the restaurants, so the price filter still uses the typical dish price. No "With deals" chip here, because a deal belongs to a restaurant and not to one dish.
 - Favourites (built):
   - The heart changes at once. If saving fails, it changes back with a message.
   - The Favourites page opens from Profile and uses the Explore cards, the newest first.

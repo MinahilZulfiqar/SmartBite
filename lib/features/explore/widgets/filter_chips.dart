@@ -12,7 +12,12 @@ class FilterChips extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final filter = ref.watch(exploreFilterProvider);
+    var filter = ref.watch(exploreFilterProvider);
+    // DISH SEARCH start: a deal is about a restaurant and not about one dish,
+    // so "With deals" is only for the Restaurants tab
+    final showsDishes = ref.watch(showDishesProvider);
+    if (showsDishes) filter = filter.copyWith(onlyWithDeals: false);
+    // DISH SEARCH end
     final notifier = ref.read(exploreFilterProvider.notifier);
 
     return SingleChildScrollView(
@@ -32,11 +37,12 @@ class FilterChips extends ConsumerWidget {
             selected: filter.onlyOpen,
             onSelected: notifier.setOpenOnly,
           ),
-          FilterChip(
-            label: const Text('With deals'),
-            selected: filter.onlyWithDeals,
-            onSelected: notifier.setDealsOnly,
-          ),
+          if (!showsDishes) // DISH SEARCH
+            FilterChip(
+              label: const Text('With deals'),
+              selected: filter.onlyWithDeals,
+              onSelected: notifier.setDealsOnly,
+            ),
           for (final category in Category.values)
             FilterChip(
               label: Text(category.label),
