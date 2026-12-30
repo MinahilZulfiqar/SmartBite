@@ -25,19 +25,13 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Next step
 
-1. Finish the phone checks below.
-2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
+1. Replace the sample restaurants with real, checked ones.
+2. Day 7: practise the demo.
 
-## Still to check on the phone
+## Phone checks
 
-- Scan menu: "Find the dishes" with the internet off. Check a menu with two columns: the names and prices may come in a mixed order.
-- Favourites: save, remove, as a guest, offline, and after a logout. "Near me": allow, do not allow, and with location turned off. Map: the internet off. AI Assistant: a question with the internet off.
-- AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
-- Budget suggestions: a very low budget.
-- Search "chicken" and "burger" in Explore, and scroll through the results.
-- Compare: choose two restaurants, in the tab and from a restaurant page.
-- With a real normal account: Profile should not show "Platform administration".
-- "Call to Book". No sample restaurant has only a phone number, so only the tests cover it.
+- Minahil checked everything on the phone on 31 December 2026, and all was right.
+- Not checked on the phone: "Call to Book". No restaurant has only a phone number, so only the tests cover it.
 
 ## Open problems
 
@@ -47,7 +41,7 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 - Grub Shack: no cuisines (the cuisine filter does not find it), no address and no phone. "Grub run" has 2 burgers and 2 drinks but serves 1. "Grub run" and "Grub box 2" have no price check date.
 - Search guesses similar words when nothing exact is found, and a guess can be wrong: "stake" finds "shake".
 - The app loads all restaurants and menus at once. With hundreds of restaurants, the first opening would get slow. Later openings show the saved data at once.
-- Supabase's own email service sends only 2 emails per hour, and only to the project team. Before the demo: connect a separate email service (custom SMTP), and check that Confirm email is on.
+- Sign up with a new email works: Minahil tested it on 31 December 2026, and Confirm email is on. There may be a limit on emails per hour, so do not sign up many people quickly in the demo.
 - On the day of the demo: run `supabase/seed.sql` again, so the sample deals are active and the price dates are fresh.
 - Idea for later: hide the word "Full" on dishes that serve 1. Still to choose: the font. Still to get: real SB Special discount codes from restaurants.
 - Deleting a restaurant does not delete its photos in `menu-scans` yet.
