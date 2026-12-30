@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Lets the finished (release) app use the internet -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- For "Near me". The phone asks the user, and only after a tap. Android
+         needs both lines, so people can also choose "Approximate". -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="SmartBite"
         android:name="${applicationName}"

@@ -15,6 +15,7 @@ class RestaurantCard extends StatelessWidget {
     required this.restaurant,
     this.matchingDishes = const [],
     this.showNextOpening = false,
+    this.distanceKm,
   });
 
   final Restaurant restaurant;
@@ -24,6 +25,9 @@ class RestaurantCard extends StatelessWidget {
 
   /// Adds "opens 11:00 AM" to "Closed now". Only the chatbot uses it.
   final bool showNextOpening;
+
+  /// Only when "Near me" is on and the place has a location.
+  final double? distanceKm;
 
   static const _photoWidth = 108.0;
 
@@ -51,6 +55,7 @@ class RestaurantCard extends StatelessWidget {
                   now,
                 ),
                 matchingDishes: matchingDishes,
+                distanceKm: distanceKm,
               ),
             ),
             Positioned(
@@ -88,17 +93,20 @@ class _Details extends StatelessWidget {
     required this.isOpen,
     required this.closedText,
     required this.matchingDishes,
+    required this.distanceKm,
   });
 
   final Restaurant restaurant;
   final bool? isOpen; // null when the opening hours are unknown
   final String closedText;
   final List<String> matchingDishes;
+  final double? distanceKm;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final typicalPrice = restaurant.typicalPrice;
+    final distanceKm = this.distanceKm;
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -123,6 +131,14 @@ class _Details extends StatelessWidget {
               Expanded(child: Text(restaurant.area, style: text.bodySmall)),
             ],
           ),
+          if (distanceKm != null)
+            Text(
+              formatDistance(distanceKm),
+              style: text.bodySmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           if (isOpen != null)
             Text(
               isOpen! ? 'Open now' : closedText,

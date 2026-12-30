@@ -363,6 +363,9 @@ void main() {
 
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
+      // The chips scroll sideways, and this one can be outside the screen
+      await tester.ensureVisible(find.text('With deals'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('With deals'));
       await tester.pumpAndSettle();
       expect(find.text('Cafe'), findsNothing); // its only deal has ended

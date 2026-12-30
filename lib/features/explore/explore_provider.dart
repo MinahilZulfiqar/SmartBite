@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/map_point.dart';
 import '../../data/models/restaurant.dart';
 import '../../data/models/restaurant_filter.dart';
 
@@ -40,6 +41,28 @@ final exploreFilterProvider =
     NotifierProvider<ExploreFilterNotifier, RestaurantFilter>(
       ExploreFilterNotifier.new,
     );
+
+/// Where the user is, while "Near me" is on. Null when it is off. It is
+/// forgotten when the app closes.
+class NearMeNotifier extends Notifier<MapPoint?> {
+  @override
+  MapPoint? build() => null;
+
+  void turnOn(MapPoint me) => state = me;
+  void turnOff() => state = null;
+}
+
+final nearMeProvider = NotifierProvider<NearMeNotifier, MapPoint?>(
+  NearMeNotifier.new,
+);
+
+/// Places without a location come last, because we do not know how far they are.
+List<Restaurant> nearestFirst(List<Restaurant> restaurants, MapPoint me) {
+  double distanceOf(Restaurant restaurant) =>
+      restaurant.location?.kmTo(me) ?? double.infinity;
+  return [...restaurants]
+    ..sort((a, b) => distanceOf(a).compareTo(distanceOf(b)));
+}
 
 /// Lets the search bar on Home open the keyboard of the Explore search field.
 final exploreSearchFocusProvider = Provider<FocusNode>((ref) {

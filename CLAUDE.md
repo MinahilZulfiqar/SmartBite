@@ -25,6 +25,7 @@ Flutter mobile app that helps people in Lahore decide where to eat. It puts rest
 | Main AI | Gemini Flash, `gemini-3.5-flash-lite` |
 | Backup AI | Groq, `openai/gpt-oss-20b` |
 | Maps | OpenStreetMap through flutter_map |
+| Phone's location | geolocator |
 | Release | Android first |
 
 Not used: Flask, custom JWT code, EasyOCR, OpenCV, DeepSeek, Google Maps, Drift. The FYP report still mentions some of these. This file wins over the report.
@@ -170,7 +171,7 @@ Apply each one when we build that screen, not before.
   - No filter icon in the search bar, because nothing on Home is filtered. The filters are on Explore.
   - The banner shows our logo instead of a food photo, and has no small label or extra line.
   - New "Deals and discounts" section. "View all" opens a deals screen with the filters All, SB Special and Bank card discounts. It is hidden when no deal is active.
-  - "Popular restaurants" instead of "Popular near you", because we do not use the phone's location. Cards also show the lowest menu price and a deal badge.
+  - "Popular restaurants" instead of "Popular near you", because we use the phone's location only after a tap on "Near me" in Explore. Cards also show the lowest menu price and a deal badge.
   - No ratings until a restaurant has reviews, and no heart until we build favourites.
 - Explore (built):
   - The filter button is next to the search field, with the number of active choices. It opens a bottom sheet for price, cuisine and area.
@@ -179,7 +180,11 @@ Apply each one when we build that screen, not before.
   - A search shows places that match by name, area or cuisine first, then places with the most matching dishes. Cards show at most two matching dishes, such as "Chicken Karahi, Chicken Handi +3 more", so people see why a place was found.
   - A "Map" button at the top opens the map page. No "Sort: Recommended", because we have nothing real to sort by yet.
 
-- Map (built, without "near me"):
+- Near me (built, it has no mockup):
+  - A chip on Explore puts the nearest places first and shows "About 2.3 km away" on the cards, in a straight line. Places without a location come last.
+  - The app asks for the location only after a tap. It is never saved or sent anywhere, and is forgotten when the app closes.
+- Map (built):
+  - Easy to remove: other files mark its lines with `MAP PAGE`, and the steps are at the top of `lib/features/map/map_screen.dart`. Keep new map lines marked too.
   - Its own page with the same search and filters as Explore. Each pin has the restaurant's name and round photo, or the category icon without a photo; a tap shows the Explore card under the map.
   - The page says how many results have no location yet.
   - "Directions" is in the info card of the restaurant page, and opens the phone's map app. No location: no button.
@@ -194,7 +199,7 @@ Apply each one when we build that screen, not before.
 - Compare (built):
   - The same light top as Explore instead of the purple block, so the main pages look like one app.
   - Two restaurants, not more, because three columns make the text too small.
-  - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (no reviews yet) and no distance (we do not use the phone's location).
+  - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (no reviews yet) and no distance (it is on the Explore cards, when "Near me" is on).
   - "Lowest price" on the lower typical dish price, instead of "Best value" and "Affordability", because those are opinions. No label when both prices are the same.
   - A note says that prices are not an exact match when the categories are different.
   - Labels are above the values, and each restaurant has its own "View" button.

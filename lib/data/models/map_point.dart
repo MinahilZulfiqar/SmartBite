@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:geolocator/geolocator.dart' show Geolocator;
+
 /// A place on the map. The database column is called "location".
 class MapPoint {
   const MapPoint(this.latitude, this.longitude);
@@ -31,6 +33,16 @@ class MapPoint {
     final order = bytes[0] == 1 ? Endian.little : Endian.big;
     return MapPoint(data.getFloat64(17, order), data.getFloat64(9, order));
   }
+
+  /// In a straight line, so the road is longer. Calculated on the phone.
+  double kmTo(MapPoint other) =>
+      Geolocator.distanceBetween(
+        latitude,
+        longitude,
+        other.latitude,
+        other.longitude,
+      ) /
+      1000;
 
   /// Longitude comes first in the database.
   String toDatabase() => 'POINT($longitude $latitude)';

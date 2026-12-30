@@ -10,6 +10,17 @@ import '../explore/explore_provider.dart';
 import 'map_provider.dart';
 import 'widgets/restaurant_map.dart';
 
+// The map page. Everything for it is in the lib/features/map folder. Lines in
+// other files that use it are marked with the words MAP PAGE.
+//
+// To remove the page:
+// 1. Delete lib/features/map and test/map_test.dart.
+// 2. Search the project for MAP PAGE and delete those lines. Between
+//    "MAP PAGE start" and "MAP PAGE end", delete everything.
+// 3. Run: flutter pub remove flutter_map latlong2
+//
+// "Near me" and "Directions" do not need this page, so they keep working.
+
 /// The restaurants from Explore on a map, with the same search and filters.
 class MapScreen extends ConsumerWidget {
   const MapScreen({super.key});
@@ -44,16 +55,16 @@ class MapScreen extends ConsumerWidget {
 }
 
 /// How many places are on the map, the map, and the card of the tapped pin.
-class _MapWithCard extends StatefulWidget {
+class _MapWithCard extends ConsumerStatefulWidget {
   const _MapWithCard({required this.results});
 
   final List<Restaurant> results;
 
   @override
-  State<_MapWithCard> createState() => _MapWithCardState();
+  ConsumerState<_MapWithCard> createState() => _MapWithCardState();
 }
 
-class _MapWithCardState extends State<_MapWithCard> {
+class _MapWithCardState extends ConsumerState<_MapWithCard> {
   String? _selectedId;
 
   @override
@@ -62,6 +73,7 @@ class _MapWithCardState extends State<_MapWithCard> {
       for (final restaurant in widget.results)
         if (restaurant.location != null) restaurant,
     ];
+    final me = ref.watch(nearMeProvider);
     final selected = onMap.where((r) => r.id == _selectedId).firstOrNull;
 
     return Column(
@@ -94,7 +106,10 @@ class _MapWithCardState extends State<_MapWithCard> {
               child: SafeArea(
                 top: false,
                 minimum: const EdgeInsets.all(AppSpacing.md),
-                child: RestaurantCard(restaurant: selected),
+                child: RestaurantCard(
+                  restaurant: selected,
+                  distanceKm: me == null ? null : selected.location?.kmTo(me),
+                ),
               ),
             ),
           ),

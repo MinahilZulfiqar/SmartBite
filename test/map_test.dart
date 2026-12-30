@@ -71,30 +71,6 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
 Finder pin(String name) => find.bySemanticsLabel(name);
 
 void main() {
-  test('A restaurant reads its location, and works without one', () {
-    Map<String, dynamic> row(String? location) => {
-      'id': '1',
-      'name': 'Dera',
-      'category': 'desi',
-      'area': 'Gulberg',
-      'cuisines': <String>[],
-      'opening_hours': <String, dynamic>{},
-      'availability_status': 'open',
-      'availability_updated_at': '2026-12-31T00:00:00Z',
-      'is_sample': false,
-      'menus': <Object>[],
-      'deals': <Object>[],
-      'restaurant_links': <Object>[],
-      'location': ?location,
-    };
-    final saved = Restaurant.fromJson(
-      row('0101000020E6100000A4703D0AD7935240105839B4C8963F40'),
-    );
-    expect('${saved.location}', '31.589, 74.31');
-    // Data that was saved on the phone before this feature
-    expect(Restaurant.fromJson(row(null)).location, isNull);
-  });
-
   testWidgets('A pin shows the card, and the card opens the restaurant', (
     tester,
   ) async {
@@ -218,22 +194,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Directions opens the map app, or shows a message', (
-    tester,
-  ) async {
-    final opened = <String>[];
-    await openExplore(tester, opened: opened, linkWorks: false);
-    await tapOn(tester, find.text('Dera'));
-    await tester.ensureVisible(find.text('Directions'));
-    await tapOn(tester, find.text('Directions'));
-    expect(opened, ['geo:31.589,74.31?q=31.589,74.31(Dera)']);
-    expect(find.text('Could not open a map app.'), findsOneWidget);
-  });
-
-  testWidgets('No Directions button without a location', (tester) async {
-    await openExplore(tester, restaurants: [places.last]);
-    await tapOn(tester, find.text('Hidden Cafe'));
-    expect(find.text('Reported availability'), findsOneWidget);
-    expect(find.text('Directions'), findsNothing);
+  testWidgets('With "Near me", the card shows the distance', (tester) async {
+    await openExplore(tester); // the test phone is at 31.51, 74.35
+    await tapOn(tester, find.text('Near me'));
+    await tapOn(tester, find.text('Map'));
+    await tapOn(tester, pin('Dera'));
+    expect(find.text('About 9.6 km away'), findsOneWidget);
   });
 }

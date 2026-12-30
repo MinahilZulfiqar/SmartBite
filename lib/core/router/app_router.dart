@@ -26,7 +26,7 @@ import '../../features/compare/compare_screen.dart';
 import '../../features/deals/deals_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/home/home_screen.dart';
-import '../../features/map/map_screen.dart';
+import '../../features/map/map_screen.dart'; // MAP PAGE
 import '../../features/profile/profile_screen.dart';
 import '../../features/restaurant/menu_screen.dart';
 import '../../features/restaurant/restaurant_screen.dart';
@@ -42,7 +42,7 @@ class AppRoutes {
   static const profile = '/profile';
   static const deals = '/deals';
   static const budget = '/budget';
-  static const map = '/map';
+  static const map = '/map'; // MAP PAGE
   static const login = '/login';
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
@@ -119,7 +119,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.newPassword,
         builder: (context, state) => const NewPasswordScreen(),
       ),
-      // These five are outside the tabs, so they open full screen with a back
+      // These pages are outside the tabs, so they open full screen with a back
       // button.
       // OFFLINE: WithOfflineBanner only adds the banner. The tabs get theirs in
       // MainShell.
@@ -133,11 +133,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             const WithOfflineBanner(child: BudgetScreen()),
       ),
+      // MAP PAGE start
       GoRoute(
         path: AppRoutes.map,
         builder: (context, state) =>
             const WithOfflineBanner(child: MapScreen()),
       ),
+      // MAP PAGE end
       GoRoute(
         path: AppRoutes.restaurant(':id'),
         builder: (context, state) => WithOfflineBanner(

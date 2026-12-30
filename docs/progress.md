@@ -17,9 +17,9 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 - Offline browsing (planned for after the demo) is built, and Minahil tested it on the phone.
 - Menu scanning is finished. Minahil scanned a real Grub Shack menu on the phone, corrected the draft and added it to the menu, and everything was right. "Scan menu" on the admin menu page reads a photo on the phone and shows the text.
 - Menu scanning, step 2, is deployed and tried with a real admin login (`supabase/tests/scan_menu_try.mjs`): all 8 dishes were right. Groq can send a broken "ñ" or long dash; then Gemini is asked, which takes about 13 seconds instead of 5. The function `scan-menu` turns the photo and text into a draft in `ocr_extractions`. Groq `qwen/qwen3.8-27b` (a preview model) first, then Gemini. All model names are in `supabase/functions/_shared/ai.ts`. "Find the dishes" in the app sends the photo and text to it. Then the draft page opens (`draft_screen.dart`): compare with the photo, correct dishes, choose courses, delete a draft. The button at the bottom adds the chosen dishes to the menu and closes the draft. `draft_plan.dart` compares with the menu first: the same dish is not added again, and another price only changes the price.
-- The map, piece 1, is built (`lib/features/map/`): the "Map" button on Explore shows the results as pins, and "Directions" on the restaurant page opens the phone's map app. Next is piece 2, "Near me" (`geolocator`, asks for the location only after a tap).
+- The map is built (`lib/features/map/`): the "Map" button on Explore shows the results as pins, and "Directions" on the restaurant page opens the phone's map app. "Near me" on Explore puts the nearest places first (`lib/core/utils/find_me.dart`, with `geolocator`). It asks for the location only after a tap, and the location stays on the phone.
 - The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
-- `flutter analyze` shows no issues and all 325 app tests and 31 function tests pass.
+- `flutter analyze` shows no issues and all 333 app tests and 31 function tests pass.
 - The newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step
@@ -30,7 +30,7 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 ## Still to check on the phone
 
 - Scan menu: "Find the dishes" with the internet off. Check a menu with two columns: the names and prices may come in a mixed order.
-- Map: pins, zoom, filters, "Directions", and the internet off. AI Assistant: a question with the internet off.
+- "Near me": allow, do not allow, and with location turned off. Map: the internet off. AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.
 - Search "chicken" and "burger" in Explore, and scroll through the results.

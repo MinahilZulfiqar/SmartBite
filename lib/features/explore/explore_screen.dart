@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart'; // MAP PAGE
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/router/app_router.dart';
+import '../../core/router/app_router.dart'; // MAP PAGE
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pull_to_refresh.dart';
@@ -24,6 +24,7 @@ class ExploreScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Explore restaurants'),
+        // MAP PAGE start
         actions: [
           TextButton.icon(
             onPressed: () => context.push(AppRoutes.map),
@@ -32,6 +33,7 @@ class ExploreScreen extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
         ],
+        // MAP PAGE end
       ),
       body: Column(
         children: [
@@ -121,7 +123,9 @@ class _Results extends ConsumerWidget {
 
     final filter = ref.watch(exploreFilterProvider);
     final now = DateTime.now();
-    final results = filter.apply(restaurants, now);
+    final me = ref.watch(nearMeProvider);
+    final matches = filter.apply(restaurants, now);
+    final results = me == null ? matches : nearestFirst(matches, me);
 
     if (results.isEmpty) {
       // The search may be fine, and only the filters hide the results
@@ -164,9 +168,12 @@ class _Results extends ConsumerWidget {
       itemBuilder: (context, index) {
         if (index == 0) {
           return Text(
-            results.length == 1
-                ? '1 restaurant in Lahore'
-                : '${results.length} restaurants in Lahore',
+            [
+              results.length == 1
+                  ? '1 restaurant in Lahore'
+                  : '${results.length} restaurants in Lahore',
+              if (me != null) 'nearest first',
+            ].join(', '),
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           );
@@ -175,6 +182,7 @@ class _Results extends ConsumerWidget {
         return RestaurantCard(
           restaurant: restaurant,
           matchingDishes: filter.matchingDishes(restaurant),
+          distanceKm: me == null ? null : restaurant.location?.kmTo(me),
         );
       },
     );

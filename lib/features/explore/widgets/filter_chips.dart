@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/restaurant.dart';
 import '../explore_provider.dart';
+import 'near_me_chip.dart';
 
 /// The quick filters under the search field. The rest is in the filter sheet.
 class FilterChips extends ConsumerWidget {
@@ -25,6 +26,7 @@ class FilterChips extends ConsumerWidget {
             selected: !filter.hasFilters,
             onSelected: (_) => notifier.clearFilters(),
           ),
+          const NearMeChip(),
           FilterChip(
             label: const Text('Open now'),
             selected: filter.onlyOpen,

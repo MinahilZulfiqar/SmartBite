@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+// MAP PAGE start
 import 'package:flutter_map/flutter_map.dart'
     show TileCoordinates, TileLayer, TileProvider;
+// MAP PAGE end
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
 import 'package:image_picker/image_picker.dart' show ImageSource, XFile;
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/core/utils/find_me.dart';
 import 'package:smartbite/core/utils/internet.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
@@ -20,6 +23,7 @@ import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/draft_plan.dart';
+import 'package:smartbite/data/models/map_point.dart';
 import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
@@ -28,7 +32,7 @@ import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
 import 'package:smartbite/data/repositories/chat_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
-import 'package:smartbite/features/map/map_provider.dart';
+import 'package:smartbite/features/map/map_provider.dart'; // MAP PAGE
 import 'package:smartbite/main.dart';
 import 'package:smartbite/offline/saved_restaurants.dart'; // OFFLINE
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
@@ -81,12 +85,14 @@ class FakePhotoCache extends Fake implements BaseCacheManager {
   }
 }
 
+// MAP PAGE start
 /// An empty picture instead of the map, so tests never load OpenStreetMap.
 class FakeMapTiles extends TileProvider {
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
       MemoryImage(TileProvider.transparentImage);
 }
+// MAP PAGE end
 
 class FakeChatRepository implements ChatRepository {
   /// What the AI understands from a message, and what it replies.
@@ -385,6 +391,7 @@ Widget testApp({
   Future<XFile?> Function(ImageSource source)? pickMenuPhoto,
   Future<String> Function(String path)? readMenuText,
   FakePhotoCache? photos,
+  Future<MapPoint> Function()? findMe,
 }) => ProviderScope(
   overrides: [
     restaurantRepositoryProvider.overrideWithValue(
@@ -407,7 +414,10 @@ Widget testApp({
     hasInternetProvider.overrideWithValue(
       () async => checkInternet?.call() ?? hasInternet,
     ),
-    mapTilesProvider.overrideWithValue(FakeMapTiles.new),
+    findMeProvider.overrideWithValue(
+      findMe ?? () async => const MapPoint(31.51, 74.35),
+    ),
+    mapTilesProvider.overrideWithValue(FakeMapTiles.new), // MAP PAGE
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
   ],

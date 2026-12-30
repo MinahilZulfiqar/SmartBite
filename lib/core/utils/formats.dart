@@ -16,6 +16,18 @@ int? parsePrice(String text) {
   return RegExp(r'^\d{1,9}$').hasMatch(digits) ? int.parse(digits) : null;
 }
 
+/// "About 600 m away" or "About 2.3 km away".
+String formatDistance(double km) {
+  final hundredMeters = (km * 10).round();
+  final distance = switch (hundredMeters) {
+    0 => '100 m',
+    < 10 => '${hundredMeters * 100} m',
+    < 100 => '${(hundredMeters / 10).toStringAsFixed(1)} km',
+    _ => '${km.round()} km',
+  };
+  return 'About $distance away';
+}
+
 /// "1 person" or "4 people".
 String peopleText(int people) => people == 1 ? '1 person' : '$people people';
 
