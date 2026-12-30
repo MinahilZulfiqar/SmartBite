@@ -1,4 +1,5 @@
 import 'deal.dart';
+import 'map_point.dart';
 import 'menu.dart';
 import 'opening_hours.dart';
 import 'restaurant_link.dart';
@@ -15,6 +16,7 @@ class Restaurant {
     this.description,
     this.address,
     this.phone,
+    this.location,
     this.coverImageUrl,
     this.openingHours = const OpeningHours({}),
     this.availability = Availability.open,
@@ -35,6 +37,7 @@ class Restaurant {
     description: json['description'] as String?,
     address: json['address'] as String?,
     phone: json['phone'] as String?,
+    location: MapPoint.fromDatabase(json['location'] as String?),
     coverImageUrl: json['cover_image_url'] as String?,
     openingHours: OpeningHours.fromJson(
       json['opening_hours'] as Map<String, dynamic>,
@@ -66,6 +69,7 @@ class Restaurant {
   final String? description;
   final String? address;
   final String? phone;
+  final MapPoint? location; // empty = not on the map
   final String? coverImageUrl;
   final OpeningHours openingHours;
 

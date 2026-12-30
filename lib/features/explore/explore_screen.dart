@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pull_to_refresh.dart';
@@ -20,7 +22,17 @@ class ExploreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore restaurants')),
+      appBar: AppBar(
+        title: const Text('Explore restaurants'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(AppRoutes.map),
+            icon: const Icon(Icons.map_outlined, size: 20),
+            label: const Text('Map'),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+      ),
       body: Column(
         children: [
           const Padding(

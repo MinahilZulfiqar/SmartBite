@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_map/flutter_map.dart'
+    show TileCoordinates, TileLayer, TileProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
 import 'package:image_picker/image_picker.dart' show ImageSource, XFile;
@@ -26,6 +28,7 @@ import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
 import 'package:smartbite/data/repositories/chat_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
+import 'package:smartbite/features/map/map_provider.dart';
 import 'package:smartbite/main.dart';
 import 'package:smartbite/offline/saved_restaurants.dart'; // OFFLINE
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
@@ -76,6 +79,13 @@ class FakePhotoCache extends Fake implements BaseCacheManager {
     await file.writeAsBytes(photo);
     yield FileInfo(file, FileSource.Cache, DateTime(2100), url);
   }
+}
+
+/// An empty picture instead of the map, so tests never load OpenStreetMap.
+class FakeMapTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(TileProvider.transparentImage);
 }
 
 class FakeChatRepository implements ChatRepository {
@@ -369,7 +379,8 @@ Widget testApp({
   FakeChatRepository? chat,
   SavedData? saved, // OFFLINE
   Future<bool> Function(Uri link)? openLink,
-  bool hasInternet = true, // only checked before opening a link
+  bool hasInternet = true, // for links and the map
+  bool Function()? checkInternet, // when it changes during the test
   Future<Uint8List?> Function()? pickPhoto,
   Future<XFile?> Function(ImageSource source)? pickMenuPhoto,
   Future<String> Function(String path)? readMenuText,
@@ -393,7 +404,10 @@ Widget testApp({
     pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
     pickMenuPhotoProvider.overrideWithValue(pickMenuPhoto ?? (_) async => null),
     readMenuTextProvider.overrideWithValue(readMenuText ?? (_) async => ''),
-    hasInternetProvider.overrideWithValue(() async => hasInternet),
+    hasInternetProvider.overrideWithValue(
+      () async => checkInternet?.call() ?? hasInternet,
+    ),
+    mapTilesProvider.overrideWithValue(FakeMapTiles.new),
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
   ],

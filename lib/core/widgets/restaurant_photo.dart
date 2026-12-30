@@ -13,18 +13,24 @@ class RestaurantPhoto extends StatelessWidget {
     required this.category,
     required this.url,
     this.height,
+    this.iconSize = 48,
   });
 
   final Category category;
   final String? url; // null = no photo yet
   final double? height; // empty = fill the space it gets
+  final double iconSize; // the category icon, when there is no photo
 
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(
       color: AppColors.primaryLight,
       child: Center(
-        child: Icon(categoryIcon(category), size: 48, color: AppColors.primary),
+        child: Icon(
+          categoryIcon(category),
+          size: iconSize,
+          color: AppColors.primary,
+        ),
       ),
     );
     final url = this.url;

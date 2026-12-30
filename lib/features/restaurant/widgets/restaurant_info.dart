@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
 import '../../../data/models/restaurant.dart';
+import 'directions_button.dart';
 
 /// White card with hours, address, phone and reported availability.
 class RestaurantInfo extends StatelessWidget {
@@ -15,6 +16,7 @@ class RestaurantInfo extends StatelessWidget {
     final now = DateTime.now();
     final address = restaurant.address;
     final phone = restaurant.phone;
+    final location = restaurant.location;
     final updatedAt = restaurant.availabilityUpdatedAt;
     final isOpen = restaurant.isOpenAt(now);
     final runsNormally = restaurant.availability == Availability.open;
@@ -25,6 +27,7 @@ class RestaurantInfo extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.md,
             children: [
               // If the restaurant is closed for some time, its normal hours
@@ -43,6 +46,8 @@ class RestaurantInfo extends StatelessWidget {
                   label: 'Address',
                   value: address,
                 ),
+              if (location != null)
+                DirectionsButton(name: restaurant.name, location: location),
               if (phone != null)
                 _InfoRow(
                   icon: Icons.phone_outlined,

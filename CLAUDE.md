@@ -177,8 +177,12 @@ Apply each one when we build that screen, not before.
   - Chips: All, Open now, With deals and the four categories. No rating chip until we build reviews.
   - Cards show "Open now" or "Closed now" and the typical dish price. The strip says "View menu" instead of "View verified menu", because not every price is verified.
   - A search shows places that match by name, area or cuisine first, then places with the most matching dishes. Cards show at most two matching dishes, such as "Chicken Karahi, Chicken Handi +3 more", so people see why a place was found.
-  - No map button until we build the map, and no "Sort: Recommended", because we have nothing real to sort by yet.
+  - A "Map" button at the top opens the map page. No "Sort: Recommended", because we have nothing real to sort by yet.
 
+- Map (built, without "near me"):
+  - Its own page with the same search and filters as Explore. Each pin has the restaurant's name and round photo, or the category icon without a photo; a tap shows the Explore card under the map.
+  - The page says how many results have no location yet.
+  - "Directions" is in the info card of the restaurant page, and opens the phone's map app. No location: no button.
 - Restaurant page (built):
   - "Order Online" and "Book a Table" are light purple buttons under the name, so "View full menu" stays the main button.
   - No rating, heart or share button. We have no reviews or favourites yet, and sharing is not a planned feature.
@@ -238,7 +242,7 @@ Apply each one when we build that screen, not before.
 lib/
   core/          theme, router, constants, shared widgets
   data/          models, repositories
-  features/      auth, home, explore, restaurant, compare,
+  features/      auth, home, explore, map, restaurant, compare,
                  budget, chatbot, profile, admin
   offline/       saved restaurants and the offline banner
 supabase/
