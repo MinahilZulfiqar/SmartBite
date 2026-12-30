@@ -10,12 +10,12 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 2 | Home, Explore, search, filters | Done |
 | 3 | Restaurant page, full menu, links | Done |
 | 4 | Admin: restaurants, menus, deals, dish photos | Built and tested. Saving on the phone is still to check |
-| 5 | Compare and budget suggestions | Built and tested. On the phone, budget is checked only while the restaurants were closed |
-| 6 | Chatbot | All three parts are built: the Supabase function, the search step and the chat page. Works on the phone; more checks are below |
-| 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases are tested and fixed |
+| 5 | Compare and budget suggestions | Built and tested. Budget works on the phone. Compare is still to check there |
+| 6 | Chatbot | Built: the Supabase function, the search step and the chat page. Works on the phone; three checks are left below |
+| 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases and places closed for the night are fixed |
 
 - `flutter analyze` shows no issues and all 244 app tests and 20 function tests pass.
-- The code up to `36c38af` is on GitHub, and the newest chat function is live on Supabase.
+- All of this is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
@@ -24,8 +24,9 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Still to check on the phone
 
-- AI Assistant, between 1 PM and 11 PM: an example question, a follow-up such as "and for 6 people?", and a question with the internet off.
-- Budget suggestions, between 1 PM and 11 PM: a normal budget and a very low one.
+- AI Assistant: a follow-up such as "and for 6 people?", and a question with the internet off.
+- AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
+- Budget suggestions: a very low budget.
 - Dish form: choose a course and the number of people, save, and open the dish again.
 - Search "chicken" and "burger" in Explore, and scroll through the results.
 - Compare: choose two restaurants, in the tab and from a restaurant page.
