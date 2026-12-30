@@ -84,7 +84,8 @@ to eat. Turn the message into search filters. Do not answer the message.
 
 - is_follow_up: true only when the message changes a part of an earlier question
   and is not complete without it: "and for 5 people?", "what about biryani?",
-  "in DHA instead", "under 2000?". False when it is a question of its own:
+  "in DHA instead", "under 2000?", "what about Grub Shack?", "what drinks do
+  they have?". False when it is a question of its own:
   "food in gulberg", "smash burgers", "karahi for 4", "coffee shops in DHA".
 
 Fill the other fields only with what this message says, also for a follow-up.
@@ -294,6 +295,7 @@ function secret(name: string): string {
 
 type Filters = {
   is_about_food: boolean;
+  is_follow_up: boolean; // the app then keeps the restaurant of the question before
   search: string;
   category: string;
   area: string;
@@ -325,6 +327,7 @@ function cleanFilters(json: Json, message = "", earlierPeople = 0): Filters {
   const search = text(json.search);
   return {
     is_about_food: json.is_about_food === true,
+    is_follow_up: false,
     search,
     // A dish is enough. The AI once chose fast food for "bbq", and that would
     // hide the desi places that have it.
@@ -350,6 +353,7 @@ function addEarlier(now: Filters, earlier: Filters): Filters {
     now.budget > 0;
   return {
     is_about_food: now.is_about_food || saysSomething,
+    is_follow_up: true,
     search: food.search,
     category: food.category,
     area: now.area || earlier.area,

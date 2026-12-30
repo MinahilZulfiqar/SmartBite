@@ -77,7 +77,7 @@ test("Gemini turns a message into filters", async () => {
   assert.equal(status, 200);
   const { budget_is_per_person: _, ...filters } = good;
   // With a dish, the category is not used
-  assert.deepEqual(body, { filters: { ...filters, category: "any" }, ai: "gemini" });
+  assert.deepEqual(body, { filters: { ...filters, category: "any", is_follow_up: false }, ai: "gemini" });
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(calls[0].headers["x-goog-api-key"], "fake-1");
@@ -158,6 +158,7 @@ test("Strange values from the AI are cleaned", async () => {
   });
   assert.deepEqual((await understand("hi")).body.filters, {
     is_about_food: false,
+    is_follow_up: false,
     search: "x".repeat(60),
     category: "any",
     area: "",
@@ -217,7 +218,7 @@ const ask = async (answer, before = earlier, message = "hi") => {
 
 test("A follow-up keeps what it does not change", async () => {
   const kept = {
-    is_about_food: true, search: "karahi", category: "any",
+    is_about_food: true, is_follow_up: true, search: "karahi", category: "any",
     area: "Fort Road", people: 4, budget: 3000,
   };
   assert.deepEqual(await ask({ people: 6 }), { ...kept, people: 6 });
@@ -239,7 +240,7 @@ test("A follow-up keeps what it does not change", async () => {
 
 test("A new question forgets the one before", async () => {
   assert.deepEqual(await ask({ is_follow_up: false, area: "Gulberg" }), {
-    is_about_food: true, search: "", category: "any",
+    is_about_food: true, is_follow_up: false, search: "", category: "any",
     area: "Gulberg", people: 0, budget: 0,
   });
   // The AI never sees the old values, so it cannot copy them

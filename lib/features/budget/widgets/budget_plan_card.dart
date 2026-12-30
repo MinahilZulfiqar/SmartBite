@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
 import '../../../data/models/budget_plan.dart';
 import '../../../data/models/menu.dart';
+import '../../../data/models/restaurant.dart';
 import '../../restaurant/widgets/price_status_badge.dart';
 
 /// One suggested meal: the dishes, the total, and the money that is left.
@@ -30,39 +31,7 @@ class BudgetPlanCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(restaurant.name, style: text.titleMedium),
-                        Text(
-                          '${restaurant.category.label} • ${restaurant.area}',
-                          style: text.bodySmall,
-                        ),
-                        if (restaurant.isOpenAt(now) == null)
-                          Text(
-                            'Opening hours not known',
-                            style: text.bodySmall,
-                          ),
-                        if (restaurant.isClosedForNowAt(now))
-                          Text(
-                            closedNowText(
-                              restaurant.openingHours.nextOpeningAfter(now),
-                              now,
-                            ),
-                            style: text.bodySmall?.copyWith(
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, color: AppColors.primary),
-                ],
-              ),
+              PlaceHeader(restaurant: restaurant, now: now),
               const Divider(height: 1, color: AppColors.border),
               for (final line in plan.lines) _DishRow(line: line, now: now),
               const Divider(height: 1, color: AppColors.border),
@@ -79,6 +48,50 @@ class BudgetPlanCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The name, the area and the opening status at the top of a card. The dish
+/// list in the chatbot uses it too.
+class PlaceHeader extends StatelessWidget {
+  const PlaceHeader({super.key, required this.restaurant, required this.now});
+
+  final Restaurant restaurant;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(restaurant.name, style: text.titleMedium),
+              Text(
+                '${restaurant.category.label} • ${restaurant.area}',
+                style: text.bodySmall,
+              ),
+              if (restaurant.isOpenAt(now) == null)
+                Text('Opening hours not known', style: text.bodySmall),
+              if (restaurant.isClosedForNowAt(now))
+                Text(
+                  closedNowText(
+                    restaurant.openingHours.nextOpeningAfter(now),
+                    now,
+                  ),
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: AppColors.primary),
+      ],
     );
   }
 }

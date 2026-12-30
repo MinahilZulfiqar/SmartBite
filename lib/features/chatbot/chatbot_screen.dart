@@ -115,6 +115,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
         ),
         if (message.result case final result?
             when result.meals.isNotEmpty ||
+                result.dishes.isNotEmpty ||
                 result.places.isNotEmpty ||
                 result.lowestPlan != null)
           ChatResults(result: result),

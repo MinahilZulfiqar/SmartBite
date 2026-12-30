@@ -43,7 +43,7 @@ bool hasWord(List<String> words, String search, {bool allowSimilar = false}) {
       if (i + 1 < words.length && words[i + 1].startsWith(rest)) return true;
     }
     if (allowSimilar &&
-        (_isTypo(search, words[i]) ||
+        (isTypo(search, words[i]) ||
             words[i].length > 3 && search.endsWith(words[i]))) {
       return true;
     }
@@ -64,7 +64,7 @@ bool matchesSearch(String query, String text, {bool allowSimilar = false}) {
 
 /// One letter is different: "burgr" and "burger", or "kebab" and "kabab". The
 /// first and last letters must be the same, or "fries" would find "fried".
-bool _isTypo(String a, String b) {
+bool isTypo(String a, String b) {
   final (short, long) = a.length <= b.length ? (a, b) : (b, a);
   if (short.length < 4 || long.length - short.length > 1) return false;
   if (a[0] != b[0] || a[a.length - 1] != b[b.length - 1]) return false;

@@ -11,6 +11,7 @@ import '../../../data/models/restaurant.dart';
 import '../../../data/models/restaurant_filter.dart';
 import '../../budget/widgets/budget_plan_card.dart';
 import '../../explore/explore_provider.dart';
+import 'dish_list_card.dart';
 
 /// The real meals or restaurants under an answer. These are the same cards as
 /// on the budget page and in Explore, and a tap opens the restaurant.
@@ -23,6 +24,11 @@ class ChatResults extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final filters = result.filters;
+    // The places on the cards, for the button to Explore
+    final shown = [
+      ...result.places,
+      for (final match in result.dishes) match.restaurant,
+    ];
     final filter = RestaurantFilter(
       query: filters.search,
       categories: {?filters.category},
@@ -58,6 +64,14 @@ class ChatResults extends ConsumerWidget {
               style: text.bodySmall,
             ),
         ],
+        for (final match in result.dishes)
+          DishListCard(match: match, now: DateTime.now()),
+        if (result.dishes.isNotEmpty)
+          Text(
+            'For a whole meal, tell me how many people, such as "for 4 '
+            'people".',
+            style: text.bodySmall,
+          ),
         for (final meal in result.meals)
           BudgetPlanCard(plan: meal, now: DateTime.now()),
         if (result.lowestPlan case final lowest?) ...[
@@ -69,8 +83,7 @@ class ChatResults extends ConsumerWidget {
           placeCard(lowest.restaurant),
         ],
         for (final place in result.places) placeCard(place),
-        if (result.places.isNotEmpty &&
-            result.totalFound > result.places.length)
+        if (shown.isNotEmpty && result.totalFound > shown.length)
           OutlinedButton(
             onPressed: () {
               ref
@@ -81,7 +94,7 @@ class ChatResults extends ConsumerWidget {
                       // needs the full name
                       areas: filters.area.isEmpty || result.isOtherArea
                           ? {}
-                          : {for (final place in result.places) place.area},
+                          : {for (final place in shown) place.area},
                     ),
                   );
               context.go(AppRoutes.explore);

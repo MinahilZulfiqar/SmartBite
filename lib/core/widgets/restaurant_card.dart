@@ -45,7 +45,7 @@ class RestaurantCard extends StatelessWidget {
                 restaurant: restaurant,
                 isOpen: restaurant.isOpenAt(now),
                 closedText: closedNowText(
-                  showNextOpening
+                  showNextOpening && restaurant.isClosedForNowAt(now)
                       ? restaurant.openingHours.nextOpeningAfter(now)
                       : null,
                   now,

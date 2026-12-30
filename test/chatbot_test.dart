@@ -8,6 +8,7 @@ import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/features/budget/widgets/budget_plan_card.dart';
+import 'package:smartbite/features/chatbot/widgets/dish_list_card.dart';
 import 'package:smartbite/features/restaurant/restaurant_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
@@ -205,9 +206,9 @@ void main() {
     tester,
   ) async {
     chat.onUnderstand = (_) async =>
-        const ChatFilters(search: 'karahi', budget: 3000);
+        const ChatFilters(category: Category.desi, budget: 3000);
     await openChat(tester);
-    await ask(tester, 'karahi under 3000');
+    await ask(tester, 'desi under 3000');
     expect(find.text('For 1 person within Rs. 3,000'), findsOneWidget);
     expect(find.textContaining('More people?'), findsOneWidget);
 
@@ -267,6 +268,108 @@ void main() {
       expect(find.text('Try again'), findsNothing);
       await tap(tester, find.byTooltip('New chat'));
     }
+  });
+
+  testWidgets('A dish list is short, also with many places and dishes', (
+    tester,
+  ) async {
+    Restaurant shop(int number, int dishes) => Restaurant(
+      id: '$number',
+      name: 'Shop $number',
+      category: Category.fastFood,
+      area: 'Gulberg',
+      menus: [
+        Menu(
+          id: 'm',
+          name: 'Main menu',
+          items: [
+            for (var i = 1; i <= dishes; i++)
+              MenuItem(
+                id: '$number-$i',
+                name: 'Burger $number$i',
+                portion: i == 1 ? Portion.half : Portion.full,
+                price: 100 * number + i,
+              ),
+          ],
+        ),
+      ],
+    );
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'burger', budget: 1500);
+    await openChat(
+      tester,
+      restaurants: FakeRestaurantRepository(() async => [shop(1, 7)]),
+      size: const Size(360, 2400),
+    );
+    await ask(tester, 'burger under 1500');
+    expect(
+      find.text('Shop 1 has 7 dishes for "burger" within Rs. 1,500.'),
+      findsOneWidget,
+    );
+    expect(find.text('Burger 11 (Half)'), findsOneWidget);
+    expect(find.text('Burger 13'), findsOneWidget);
+    expect(find.text('Burger 14'), findsNothing);
+    expect(find.text('+4 more'), findsOneWidget);
+    expect(find.byType(BudgetPlanCard), findsNothing);
+    expect(chat.facts, isEmpty); // needs no second request to the AI
+    await tap(tester, find.text('Shop 1'));
+    expect(find.byType(RestaurantScreen), findsOneWidget);
+  });
+
+  testWidgets('A dish list with more than three places', (tester) async {
+    chat.onUnderstand = (_) async =>
+        const ChatFilters(search: 'karahi', budget: 3000);
+    await openChat(
+      tester,
+      restaurants: FakeRestaurantRepository(
+        () async => [for (var i = 1; i <= 5; i++) place('Place $i', 'Gulberg')],
+      ),
+      size: const Size(360, 2400),
+    );
+    await ask(tester, 'karahi under 3000');
+    expect(
+      find.text('5 places have "karahi" within Rs. 3,000. Here are 3 of them.'),
+      findsOneWidget,
+    );
+    expect(find.byType(DishListCard), findsNWidgets(3));
+    expect(find.text('See all 5 in Explore'), findsOneWidget);
+  });
+
+  testWidgets('A named restaurant stays in a follow-up, not in a new chat', (
+    tester,
+  ) async {
+    final grub = place('GRUB SHACK', 'Gulberg');
+    await openChat(
+      tester,
+      restaurants: FakeRestaurantRepository(() async => [dera, grub]),
+    );
+    chat.onUnderstand = (_) async => karahi;
+    await ask(tester, 'karahi for 4 from grub shack under 3000');
+    expect(find.text('GRUB SHACK'), findsOneWidget);
+    expect(find.text('Lahori Dera'), findsNothing);
+
+    const cheaper = ChatFilters(
+      search: 'karahi',
+      people: 4,
+      budget: 2500,
+      isFollowUp: true,
+    );
+    chat.onUnderstand = (_) async => cheaper;
+    await ask(tester, 'and under 2500?');
+    expect(find.text('Lahori Dera'), findsNothing);
+
+    // A dish that it does not have
+    chat.onUnderstand = (_) async => const ChatFilters(search: 'sushi');
+    await ask(tester, 'sushi at grub shack');
+    expect(
+      find.textContaining('I could not find "sushi" at GRUB SHACK'),
+      findsOneWidget,
+    );
+
+    await tap(tester, find.byTooltip('New chat'));
+    chat.onUnderstand = (_) async => cheaper;
+    await ask(tester, 'and under 2500?');
+    expect(find.text('Lahori Dera'), findsOneWidget);
   });
 
   testWidgets('More than 50 people: says so, without a second request', (

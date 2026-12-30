@@ -154,3 +154,13 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - The budget page and the chatbot now also suggest places that are only closed for the night, with "Closed now • opens 11:00 AM". Open places come first. Places that are temporarily or permanently closed are skipped.
 - This also fixed the chatbot showing a burger for Rs. 850 under a budget of 800: closed places now follow the budget too.
 - When the reply step fails, the cards show with a ready-made sentence. This was there already, and now every kind of failure has a test.
+
+**Restaurant names in the chatbot**
+- "Burger from grub shack" also showed Burger Adda, because the filters had no restaurant name. Now our own code finds the names in the message (`addNamedPlaces`), also "grubshack" or with one wrong letter.
+- A follow-up stays at the same restaurant until the user names another place, area or category. The function tells the app what is a follow-up.
+- When the restaurant does not have the dish, the app says so and shows only that restaurant.
+- The reply said that LIL SMOKEY costs 1,499, which was the whole meal. The AI now gets the price of the dish and of the meal separately.
+
+**Dish list in the chatbot**
+- "Burger under 1500" showed one meal with the cheapest burger and a shake, so people did not see the other burgers. Without a number of people, it now lists the matching dishes within the budget. With a number of people it is still a meal.
+- At most three restaurants and three dishes each ("+4 more"), so it stays short with many restaurants. The app writes this text itself, so it needs one AI request less.

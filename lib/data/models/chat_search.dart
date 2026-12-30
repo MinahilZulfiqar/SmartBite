@@ -17,6 +17,8 @@ class ChatFilters {
     this.area = '',
     this.people = 0,
     this.budget = 0,
+    this.isFollowUp = false,
+    this.placeIds = const {},
   });
 
   /// The answer of our Supabase function "chat".
@@ -29,6 +31,7 @@ class ChatFilters {
     area: json['area'] as String,
     people: json['people'] as int,
     budget: json['budget'] as int,
+    isFollowUp: json['is_follow_up'] as bool? ?? false,
   );
 
   /// Sent with the next message, so "and for 5 people?" works.
@@ -47,11 +50,131 @@ class ChatFilters {
   final String area; // empty = any
   final int people; // 0 = not said
   final int budget; // for everyone together, 0 = not said
+  final bool isFollowUp; // "and for 6 people?"
+
+  /// The restaurants that the user named, empty = any. Our own code finds them,
+  /// see [addNamedPlaces].
+  final Set<String> placeIds;
+
+  ChatFilters _withPlaces(Set<String> ids) => ChatFilters(
+    isAboutFood: isAboutFood,
+    search: search,
+    category: category,
+    area: area,
+    people: people,
+    budget: budget,
+    isFollowUp: isFollowUp,
+    placeIds: ids,
+  );
 
   /// "I am hungry" says nothing that we can search for.
   bool get isEmpty =>
-      search.isEmpty && category == null && area.isEmpty && budget == 0;
+      search.isEmpty &&
+      category == null &&
+      area.isEmpty &&
+      budget == 0 &&
+      placeIds.isEmpty;
 }
+
+/// Looks for restaurant names in the [message], so "burger from grub shack"
+/// shows only Grub Shack. The AI does not do this, because it sometimes took a
+/// name for a dish or an area.
+ChatFilters addNamedPlaces(
+  ChatFilters filters,
+  String message,
+  List<Restaurant> restaurants, {
+  ChatFilters? earlier,
+}) {
+  final words = searchWordsOf(message);
+  final named = <Restaurant>[];
+  final nameWords = <String>{};
+  final namePositions = <int>{}; // which words of the message are a name
+
+  for (final restaurant in restaurants) {
+    // Nobody types the "(Sample)" of a name
+    final name = searchWordsOf(
+      restaurant.name.replaceAll(RegExp(r'\(.*?\)'), ''),
+    );
+    if (name.isEmpty) continue;
+    for (var start = 0; start < words.length; start++) {
+      for (
+        var end = start + 1;
+        end <= words.length && end <= start + name.length;
+        end++
+      ) {
+        // Without spaces, so "grubshack" is also found
+        final part = words.sublist(start, end);
+        if (!_isSameName(part.join(), name.join())) continue;
+        if (!named.contains(restaurant)) named.add(restaurant);
+        nameWords.addAll([...name, ...part]);
+        namePositions.addAll([for (var i = start; i < end; i++) i]);
+      }
+    }
+  }
+
+  if (named.isEmpty) {
+    // "And under 1000?" is still about the restaurant of the question before,
+    // but "in DHA instead" is not
+    final isSamePlace =
+        filters.isFollowUp &&
+        filters.isAboutFood &&
+        filters.category == null &&
+        filters.area == earlier?.area;
+    return isSamePlace ? filters._withPlaces(earlier!.placeIds) : filters;
+  }
+
+  // The AI may have put the name in the dish. "Burger from Burger Adda" keeps
+  // "burger", because that word is also there without the name.
+  final otherWords = [
+    for (final (index, word) in words.indexed)
+      if (!namePositions.contains(index)) word,
+  ];
+  final dish = [
+    for (final word in searchWordsOf(filters.search))
+      if (!nameWords.contains(word) || hasWord(otherWords, word)) word,
+  ].join(' ');
+  return ChatFilters(
+    search: dish.isEmpty ? _dishIn(otherWords, named) : dish,
+    // An area helps only when it is the area of a named restaurant
+    area: named.any((place) => matchesSearch(filters.area, place.area))
+        ? filters.area
+        : '',
+    people: filters.people,
+    budget: filters.budget,
+    isFollowUp: filters.isFollowUp,
+    placeIds: {for (final place in named) place.id},
+  );
+}
+
+/// The words that are in a dish name or section of these [places]. For "burger
+/// from grub shack" the AI once said only "fast food", without the burger.
+String _dishIn(List<String> words, List<Restaurant> places) {
+  final menuWords = wordsOf(
+    [
+      for (final place in places)
+        for (final dish in place.availableItems)
+          '${dish.name} ${dish.section ?? ''}',
+    ].join(' '),
+  );
+  final dish = [
+    for (final word in words)
+      // Short words, such as "for", could be the start of another word
+      if (word.length > 3 && hasWord(menuWords, word)) word,
+  ].join(' ');
+  // All words together must be one dish, or we show the whole restaurant
+  final isDish = places.any(
+    (place) => RestaurantFilter(query: dish).matchingDishes(place).isNotEmpty,
+  );
+  return isDish ? dish : '';
+}
+
+/// One wrong letter is fine in a long name: "grub shak". In a short one it
+/// could be another word, such as "cake" for "Cafe".
+bool _isSameName(String text, String name) =>
+    text == name || name.length >= 6 && isTypo(text, name);
+
+/// A restaurant with the dishes that match, the cheapest first.
+typedef DishMatch = ({Restaurant restaurant, List<MenuItem> dishes});
 
 /// What kind of answer the chat page shows.
 enum ChatResultType {
@@ -62,6 +185,7 @@ enum ChatResultType {
   nothingFound,
   overBudget, // see lowestPlan
   meals,
+  dishes, // a dish and a budget, but not for how many people
   places,
 }
 
@@ -70,11 +194,13 @@ class ChatResult {
     this.type,
     this.filters, {
     this.meals = const [],
+    this.dishes = const [],
     this.lowestPlan,
     this.places = const [],
     this.totalFound = 0,
     this.noMealNow = false,
     this.isOtherArea = false,
+    this.isDishMissing = false,
   });
 
   /// More cards than this are hard to read in a chat.
@@ -83,6 +209,7 @@ class ChatResult {
   final ChatResultType type;
   final ChatFilters filters;
   final List<BudgetPlan> meals; // open places first, then the cheapest
+  final List<DishMatch> dishes; // in the same order as meals
   final BudgetPlan? lowestPlan; // only for overBudget
   final List<Restaurant> places; // open ones first
   final int totalFound; // can be more than the cards
@@ -93,6 +220,10 @@ class ChatResult {
 
   /// True when the area has nothing, so these results are from other areas.
   final bool isOtherArea;
+
+  /// True when the restaurant that the user named does not have the dish. We
+  /// show the restaurant, and the text says that the dish is not there.
+  final bool isDishMissing;
 
   /// The facts for the AI. It may use only these in its reply. Null when the
   /// app has its own fixed text, so we save a request to the AI.
@@ -112,7 +243,9 @@ class ChatResult {
     ChatResultType.needsDetails ||
     ChatResultType.tooManyPeople => null,
     // The AI once called a dish price the "lowest budget" here
-    ChatResultType.places when noMealNow => null,
+    // The app counts the dishes itself. The AI named only one of them.
+    ChatResultType.dishes => null,
+    ChatResultType.places when noMealNow || isDishMissing => null,
     ChatResultType.unknownArea => {
       'found': 'nothing',
       'reason': 'SmartBite has no restaurants in this area yet',
@@ -141,7 +274,12 @@ class ChatResult {
             // Only the first dish. With all of them, the AI repeated
             // everything that the card already shows.
             'main_dish': meal.lines.first.item.name,
-            'total': meal.total,
+            // With only the total, the AI said that the main dish costs that
+            'main_dish_price': meal.lines.first.item.price,
+            if (meal.lines.length > 1)
+              'total_with_other_dishes_and_drinks': meal.total
+            else
+              'total': meal.total,
             'per_person': meal.perPerson,
             'money_left': meal.moneyLeft,
             'all_prices_verified': !meal.hasUncheckedPrices(now),
@@ -197,6 +335,9 @@ ChatResult searchForChat(
   ChatFilters filters,
   DateTime now,
 ) {
+  if (filters.placeIds.isNotEmpty) {
+    return _searchNamedPlaces(restaurants, filters, now);
+  }
   final result = _search(restaurants, filters, now);
   final hasNothing =
       result.type == ChatResultType.unknownArea ||
@@ -215,11 +356,13 @@ ChatResult searchForChat(
   );
   return switch (elsewhere.type) {
     ChatResultType.meals ||
+    ChatResultType.dishes ||
     ChatResultType.places ||
     ChatResultType.overBudget => ChatResult(
       elsewhere.type,
       filters,
       meals: elsewhere.meals,
+      dishes: elsewhere.dishes,
       lowestPlan: elsewhere.lowestPlan,
       places: elsewhere.places,
       totalFound: elsewhere.totalFound,
@@ -228,6 +371,27 @@ ChatResult searchForChat(
     ),
     _ => result,
   };
+}
+
+/// Looks only in the restaurants that the user named.
+ChatResult _searchNamedPlaces(
+  List<Restaurant> restaurants,
+  ChatFilters filters,
+  DateTime now,
+) {
+  final named = [
+    for (final restaurant in restaurants)
+      if (filters.placeIds.contains(restaurant.id)) restaurant,
+  ];
+  final result = _search(named, filters, now);
+  if (result.type != ChatResultType.nothingFound) return result;
+  return ChatResult(
+    ChatResultType.places,
+    filters,
+    places: named.take(ChatResult.maxCards).toList(),
+    totalFound: named.length,
+    isDishMissing: true,
+  );
 }
 
 ChatResult _search(
@@ -250,7 +414,23 @@ ChatResult _search(
   ];
   if (nearby.isEmpty) return ChatResult(ChatResultType.unknownArea, filters);
   // Only places that are closed for longer. Closed for the night is fine.
-  nearby.removeWhere((place) => place.availability != Availability.open);
+  // A place that the user named stays, and its card says that it is closed.
+  if (filters.placeIds.isEmpty) {
+    nearby.removeWhere((place) => place.availability != Availability.open);
+  }
+
+  // "Burger under 1500" is no meal for a group, so show what they can buy
+  if (filters.budget > 0 && filters.people == 0) {
+    final matches = _dishesWithin(nearby, filters, now);
+    if (matches.isNotEmpty) {
+      return ChatResult(
+        ChatResultType.dishes,
+        filters,
+        dishes: matches.take(ChatResult.maxCards).toList(),
+        totalFound: matches.length,
+      );
+    }
+  }
 
   if (filters.budget > 0) {
     final result = suggestMeals(
@@ -296,4 +476,50 @@ ChatResult _search(
     totalFound: found.length,
     noMealNow: filters.budget > 0,
   );
+}
+
+/// The restaurants that have the dish within the budget. Open places come
+/// first, and then the one with the cheapest dish.
+List<DishMatch> _dishesWithin(
+  List<Restaurant> restaurants,
+  ChatFilters filters,
+  DateTime now,
+) {
+  if (filters.search.isEmpty) return [];
+  List<DishMatch> find({required bool allowSimilar}) => [
+    for (final restaurant in restaurants)
+      if (dishesNamed(
+            restaurant.availableItems.toList(),
+            filters.search,
+            allowSimilar: allowSimilar,
+          )
+          case final dishes when dishes.isNotEmpty)
+        (restaurant: restaurant, dishes: dishes),
+  ];
+  var found = find(allowSimilar: false);
+  // Like in Explore: similar words only when nothing has the exact word
+  if (found.isEmpty) found = find(allowSimilar: true);
+
+  final matches = <DishMatch>[];
+  for (final (:restaurant, :dishes) in found) {
+    dishes.sort((a, b) => a.price.compareTo(b.price));
+    final names = <String>{};
+    final affordable = [
+      for (final dish in dishes)
+        // A dish with more portions is shown once, with its cheapest one
+        if (dish.price <= filters.budget && names.add(dish.name)) dish,
+    ];
+    if (affordable.isNotEmpty) {
+      matches.add((restaurant: restaurant, dishes: affordable));
+    }
+  }
+  int closedLast(DishMatch match) =>
+      match.restaurant.isClosedForNowAt(now) ? 1 : 0;
+  matches.sort((a, b) {
+    final byOpen = closedLast(a).compareTo(closedLast(b));
+    return byOpen != 0
+        ? byOpen
+        : a.dishes.first.price.compareTo(b.dishes.first.price);
+  });
+  return matches;
 }

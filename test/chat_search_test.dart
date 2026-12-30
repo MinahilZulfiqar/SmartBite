@@ -172,7 +172,9 @@ void main() {
     });
 
     test('No number of people means one person', () {
-      final result = ask(const ChatFilters(search: 'biryani', budget: 500));
+      final result = ask(
+        const ChatFilters(category: Category.desi, budget: 500),
+      );
       expect(mealsOf(result), ['Lahori Dera: 1 Biryani']);
     });
 
@@ -193,7 +195,7 @@ void main() {
         place('Adda', [dish('Beef Burger', 850)], hours: morning),
       ];
       final result = ask(
-        const ChatFilters(search: 'beef burger', budget: 800),
+        const ChatFilters(search: 'beef burger', people: 1, budget: 800),
         places,
       );
       // Not Adda, because 850 is more than the budget
@@ -203,7 +205,9 @@ void main() {
     });
 
     test('A dish without a course: no meal, but the place is shown', () {
-      final result = ask(const ChatFilters(search: 'old karahi', budget: 500));
+      final result = ask(
+        const ChatFilters(search: 'old karahi', people: 1, budget: 500),
+      );
       expect(result.type, ChatResultType.places);
       expect(placesOf(result), ['Burger Adda']);
       expect(result.noMealNow, isTrue);
@@ -289,7 +293,8 @@ void main() {
       'restaurant': 'Lahori Dera',
       'area': 'Fort Road',
       'main_dish': 'Chicken Karahi',
-      'total': 2660,
+      'main_dish_price': 2300,
+      'total_with_other_dishes_and_drinks': 2660,
       'per_person': 665,
       'money_left': 340,
       'all_prices_verified': false,
@@ -313,5 +318,212 @@ void main() {
 
     // The app has its own text for these
     expect(ask(const ChatFilters(people: 2)).factsForAi(now), isNull);
+  });
+
+  group('A dish and a budget, but no number of people: a list', () {
+    List<String> listOf(ChatResult result) => [
+      for (final match in result.dishes)
+        '${match.restaurant.name}: '
+            '${match.dishes.map((d) => '${d.name} ${d.price}').join(', ')}',
+    ];
+    const burger = ChatFilters(search: 'burger', budget: 1500);
+    final grub = place('GRUB SHACK', [
+      dish('Smokey', 1350, section: 'Beef Smash burger'),
+      dish('LIL SMOKEY', 799, section: 'Beef Smash burger'),
+      dish('Big one', 1600, section: 'Beef Smash burger'),
+      dish('Grub box', 740, description: 'Burger, fries and a drink'),
+      dish('Vanilla shake', 700, course: Course.drink),
+    ]);
+
+    test('Every matching dish within the budget, the cheapest first', () {
+      final result = ask(burger, [grub, dera]);
+      expect(result.type, ChatResultType.dishes);
+      expect(listOf(result), ['GRUB SHACK: LIL SMOKEY 799, Smokey 1350']);
+      expect(result.factsForAi(now), isNull); // the app's own text
+    });
+
+    test('With a number of people, or without a dish, it is a meal', () {
+      for (final filters in const [
+        ChatFilters(search: 'burger', people: 1, budget: 1500),
+        ChatFilters(budget: 1500),
+      ]) {
+        expect(ask(filters, [grub]).type, ChatResultType.meals);
+      }
+      // "Italian" is no dish
+      const italian = ChatFilters(search: 'italian', budget: 1500);
+      expect(ask(italian).type, ChatResultType.meals);
+    });
+
+    test('Open first, then the cheapest, and at most three places', () {
+      Restaurant shop(String name, int price, {bool isClosed = false}) => place(
+        name,
+        [dish('Burger', price)],
+        hours: isClosed ? morning : const OpeningHours({}),
+      );
+      final result = ask(burger, [
+        shop('Closed', 100, isClosed: true),
+        shop('B', 400),
+        shop('C', 500),
+        shop('A', 300),
+        shop('Expensive', 1501),
+      ]);
+      expect(listOf(result), [
+        'A: Burger 300',
+        'B: Burger 400',
+        'C: Burger 500',
+      ]);
+      expect(result.totalFound, 4);
+    });
+
+    test('A dish with two portions is there once', () {
+      final result = ask(burger, [
+        place('A', [dish('Burger', 900), dish('Burger', 500)]),
+      ]);
+      expect(listOf(result), ['A: Burger 500']);
+    });
+
+    test('Nothing within the budget, or in another area', () {
+      const cheap = ChatFilters(search: 'burger', budget: 700);
+      final result = ask(cheap, [grub]);
+      expect(result.type, ChatResultType.overBudget);
+      expect(result.lowestPlan!.total, 799);
+
+      const gulberg = ChatFilters(
+        search: 'biryani',
+        area: 'Johar Town',
+        budget: 500,
+      );
+      final elsewhere = ask(gulberg);
+      expect(listOf(elsewhere), ['Lahori Dera: Biryani 480']);
+      expect(elsewhere.isOtherArea, isTrue);
+    });
+  });
+
+  group('A restaurant that the user names', () {
+    final grub = place('GRUB SHACK', [
+      dish('LIL SMOKEY', 799, section: 'Beef Smash burger'),
+      dish('Vanilla shake', 700, course: Course.drink),
+    ], category: Category.fastFood);
+    final sample = place('Burger Adda (Sample)', [
+      dish('Zinger Burger', 600),
+      dish('Broast', 500),
+    ], area: 'Johar Town');
+    final places = [sample, grub, dera];
+    ChatFilters named(
+      String message, [
+      ChatFilters filters = const ChatFilters(),
+      ChatFilters? earlier,
+    ]) => addNamedPlaces(filters, message, places, earlier: earlier);
+
+    test('Only that restaurant, and the price of the dish itself', () {
+      final result = ask(
+        named(
+          'Burger for 1 from grub shack under 1500',
+          const ChatFilters(search: 'burger', people: 1, budget: 1500),
+        ),
+        places,
+      );
+      expect(mealsOf(result), ['GRUB SHACK: 1 LIL SMOKEY, 1 Vanilla shake']);
+      final meal = (result.factsForAi(now)!['meals'] as List).single as Map;
+      expect(meal['main_dish_price'], 799);
+      expect(meal['total_with_other_dishes_and_drinks'], 1499);
+      expect(meal.containsKey('total'), isFalse);
+    });
+
+    test('Finds the name in different spellings', () {
+      for (final message in [
+        'GRUB SHACK',
+        "what is in Grub Shack's menu",
+        'grubshack burgers',
+        'grub shak', // one letter is missing
+        'what about grub shack?',
+      ]) {
+        expect(named(message).placeIds, {'GRUB SHACK'}, reason: message);
+      }
+      expect(named('burger adda or grub shack').placeIds, hasLength(2));
+      for (final message in ['burger', 'smash burgers', 'food in gulberg']) {
+        expect(named(message).placeIds, isEmpty, reason: message);
+      }
+    });
+
+    test('It does not matter where the AI puts the name', () {
+      for (final filters in const [
+        ChatFilters(search: 'grub shack'),
+        ChatFilters(area: 'Grub Shack'),
+        ChatFilters(category: Category.desi),
+        ChatFilters(isAboutFood: false),
+      ]) {
+        final result = ask(named('what about grub shack?', filters), places);
+        expect(result.type, ChatResultType.places);
+        expect(placesOf(result), ['GRUB SHACK']);
+      }
+    });
+
+    test('The AI left out the dish: taken from the message', () {
+      const fastFood = ChatFilters(category: Category.fastFood, budget: 1500);
+      String dishIn(String message) => named(message, fastFood).search;
+      expect(dishIn('Burger from grub shack under 1500'), 'burger');
+      expect(dishIn('dinner at grub shack under 1500'), '');
+      expect(dishIn('vanilla burger at grub shack'), ''); // no such dish
+    });
+
+    test('A dish word that is also in the name', () {
+      const burger = ChatFilters(search: 'burger');
+      expect(named('burgers from burger adda', burger).search, 'burger');
+      expect(named('burger adda', burger).search, '');
+    });
+
+    test('A follow-up stays at the restaurant, a new question does not', () {
+      final earlier = named('grub shack', const ChatFilters(budget: 1500));
+      Set<String> after(ChatFilters filters) =>
+          named('hi', filters, earlier).placeIds;
+      expect(after(const ChatFilters(budget: 900, isFollowUp: true)), {
+        'GRUB SHACK',
+      });
+      expect(after(const ChatFilters(search: 'karahi')), isEmpty);
+      expect(
+        after(const ChatFilters(area: 'Johar Town', isFollowUp: true)),
+        isEmpty,
+      );
+      expect(
+        after(const ChatFilters(isAboutFood: false, isFollowUp: true)),
+        isEmpty,
+      );
+    });
+
+    test('Named in a follow-up: that place, not the area from before', () {
+      final result = ask(
+        named(
+          'what about grub shack?',
+          const ChatFilters(
+            area: 'Fort Road',
+            people: 2,
+            budget: 3000,
+            isFollowUp: true,
+          ),
+          const ChatFilters(area: 'Fort Road', people: 2, budget: 3000),
+        ),
+        places,
+      );
+      expect(mealsOf(result), ['GRUB SHACK: 2 LIL SMOKEY, 2 Vanilla shake']);
+      expect(result.isOtherArea, isFalse);
+    });
+
+    test('It does not have the dish: shows only that place, and says so', () {
+      const filters = ChatFilters(search: 'karahi', budget: 3000);
+      final result = ask(named('karahi at grub shack', filters), places);
+      expect(placesOf(result), ['GRUB SHACK']);
+      expect(result.isDishMissing, isTrue);
+      expect(result.factsForAi(now), isNull); // the app's own text
+    });
+
+    test('Over the budget: the lowest budget at that place', () {
+      final result = ask(
+        named('grub shack under 500', const ChatFilters(budget: 500)),
+        places,
+      );
+      expect(result.type, ChatResultType.overBudget);
+      expect(result.lowestPlan!.total, 799);
+    });
   });
 }

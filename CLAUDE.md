@@ -86,10 +86,11 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 - For each restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
 - Open places come first. Places that are only closed for the night are included, with "Closed now • opens 11:00 AM". Skip only places that are temporarily or permanently closed.
 - The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish.
+- In the chatbot, a dish and a budget without a number of people, such as "burger under 1500", gives a list of matching dishes instead of a meal: at most three restaurants and three dishes each, the cheapest first.
 - Never go over the budget. Skip dishes that are not available or have no course. If nothing fits, show the lowest budget that works.
 
 **Chatbot**
-1. The AI turns the message into filters: cuisine, budget, people, area.
+1. The AI turns the message into filters: cuisine, budget, people, area. Our own code finds restaurant names in the message.
 2. Our own code finds the matches in the restaurants that are already loaded: `lib/data/models/chat_search.dart`, with the budget and Explore rules.
 3. The AI writes a reply using only those results.
 - It must never invent restaurants, dishes or prices. If nothing matches, it says so.

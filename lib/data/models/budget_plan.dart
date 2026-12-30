@@ -152,7 +152,18 @@ List<MenuItem> _wantedDishes(
       if (dish.course != null) dish,
   ];
   if (wish.isEmpty) return dishes;
+  final named = dishesNamed(dishes, wish, allowSimilar: allowSimilar);
+  if (named.isNotEmpty) return named;
+  // "Italian" is no dish, but every dish of an Italian restaurant is fine
+  return matchesSearch(wish, restaurant.cuisines.join(' ')) ? dishes : [];
+}
 
+/// The [dishes] that match a wish, such as "burger". The chatbot also uses it.
+List<MenuItem> dishesNamed(
+  List<MenuItem> dishes,
+  String wish, {
+  bool allowSimilar = false,
+}) {
   // The name and section first, and the description only when they find
   // nothing. Otherwise "fries" would suggest a broast "with fries".
   for (final textOf in <String Function(MenuItem)>[
@@ -165,8 +176,7 @@ List<MenuItem> _wantedDishes(
     ];
     if (found.isNotEmpty) return found;
   }
-  // "Italian" is no dish, but every dish of an Italian restaurant is fine
-  return matchesSearch(wish, restaurant.cuisines.join(' ')) ? dishes : [];
+  return [];
 }
 
 List<MenuItem> _ofCourse(Iterable<MenuItem> dishes, Course course) => [

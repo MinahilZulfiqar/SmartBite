@@ -91,9 +91,15 @@ class ChatNotifier extends Notifier<ChatState> {
     final now = DateTime.now();
     try {
       final restaurants = await _loadRestaurants();
-      final filters = await chat.understand(
+      final understood = await chat.understand(
         message,
         areas: {for (final place in restaurants) place.area}.toList(),
+        earlier: _earlier,
+      );
+      final filters = addNamedPlaces(
+        understood,
+        message,
+        restaurants,
         earlier: _earlier,
       );
       result = searchForChat(restaurants, filters, now);
@@ -151,10 +157,30 @@ String ownReply(ChatResult result) {
           '${formatRupees(result.lowestPlan!.total)}.',
     ChatResultType.meals =>
       'Here is what fits your budget of ${formatRupees(filters.budget)}.',
+    ChatResultType.dishes => _dishesText(result),
+    ChatResultType.places when result.isDishMissing =>
+      'I could not find "${filters.search}" at '
+          '${result.places.map((place) => place.name).join(' or ')}. You can '
+          'open the full menu there.',
     ChatResultType.places when result.noMealNow =>
       'These places match, but I could not plan a meal for your budget.',
     ChatResultType.places => 'Here is what I found.',
   };
+}
+
+/// "GRUB SHACK has 3 dishes for "burger" within Rs. 1,500."
+String _dishesText(ChatResult result) {
+  final wish =
+      '"${result.filters.search}" within '
+      '${formatRupees(result.filters.budget)}';
+  if (result.totalFound > 1) {
+    final isMore = result.totalFound > result.dishes.length;
+    return '${result.totalFound} places have $wish.'
+        '${isMore ? ' Here are ${result.dishes.length} of them.' : ''}';
+  }
+  final (:restaurant, :dishes) = result.dishes.single;
+  final count = dishes.length == 1 ? '1 dish' : '${dishes.length} dishes';
+  return '${restaurant.name} has $count for $wish.';
 }
 
 final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
