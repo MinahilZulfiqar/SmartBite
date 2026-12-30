@@ -14,9 +14,9 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 6 | Chatbot | Built: the Supabase function, the search step and the chat page. Works on the phone; three checks are left below |
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases and places closed for the night are fixed |
 
-- Offline browsing (planned for after the demo) is built and installed on the phone. It still has to be checked there without internet.
-- `flutter analyze` shows no issues and all 275 app tests and 20 function tests pass.
-- Everything except offline browsing is on GitHub, and the newest chat function is live on Supabase.
+- Offline browsing (planned for after the demo) is built, and Minahil tested it on the phone.
+- `flutter analyze` shows no issues and all 280 app tests and 20 function tests pass.
+- All of this is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
@@ -25,7 +25,6 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Still to check on the phone
 
-- Offline browsing: open the app with internet, close it, turn on flight mode and open it again. The restaurants and "You're offline. Prices last updated today." should show. Photos that you saw before should show too. Then try the chatbot, login, "Order Online" and admin.
 - AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.

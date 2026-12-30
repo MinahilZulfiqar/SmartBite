@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/widgets/restaurant_photo.dart';
@@ -111,8 +112,11 @@ void main() {
       expect(folder.listSync(), hasLength(1)); // no ".new" file left
     });
 
-    test('is ignored when it is missing or damaged', () async {
+    test('gives nothing when it does not exist yet', () async {
       expect(await store.read(), isNull);
+    });
+
+    test('is ignored when it is damaged', () async {
       final good = jsonEncode({
         'saved_at': '2026-12-30T10:00:00Z',
         'restaurants': [row],
@@ -136,30 +140,93 @@ void main() {
       expect(await store.read(), isNotNull);
     });
 
-    test('is written after a successful load', () async {
-      // Flutter blocks the network in tests. Allow it here, for a small local
-      // server that answers like Supabase.
-      final blocked = HttpOverrides.current;
-      HttpOverrides.global = null;
-      addTearDown(() => HttpOverrides.global = blocked);
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((request) {
-        request.response
-          ..headers.contentType = ContentType.json
-          ..write(jsonEncode([row]))
-          ..close();
-      });
-      final client = SupabaseClient('http://127.0.0.1:${server.port}', 'key');
-      await RestaurantRepository(client, store).getPublishedRestaurants();
-      expect((await store.read())!.restaurants.single.name, 'Lahori Dera');
-      await client.dispose();
-      await server.close(force: true);
-    });
-
     test('a phone that cannot save does not break the app', () async {
       final broken = SavedRestaurants(getFolder: () => throw 'no space');
       await broken.save([row], DateTime(2026));
       expect(await broken.read(), isNull);
+    });
+  });
+
+  // The real file and the real loading code, with a small local server that
+  // answers like Supabase.
+  group('Loading', () {
+    late Directory folder;
+    late File file;
+    late HttpServer server;
+    late SupabaseClient client;
+    late ProviderContainer app;
+    late bool serverWorks;
+
+    setUp(() async {
+      // Flutter blocks the network in tests. Allow it for this local server.
+      final blocked = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = blocked);
+
+      serverWorks = true;
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        request.response
+          ..statusCode = serverWorks ? 200 : 400
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode(serverWorks ? [row] : {'message': 'no'}))
+          ..close();
+      });
+      client = SupabaseClient('http://127.0.0.1:${server.port}', 'key');
+      folder = await Directory.systemTemp.createTemp('smartbite_test');
+      file = File('${folder.path}/restaurants.json');
+      final store = SavedRestaurants(getFolder: () async => folder);
+      app = ProviderContainer(
+        overrides: [
+          savedRestaurantsProvider.overrideWithValue(store),
+          restaurantRepositoryProvider.overrideWithValue(
+            RestaurantRepository(client, store),
+          ),
+        ],
+      );
+    });
+    tearDown(() async {
+      app.dispose();
+      await client.dispose();
+      await server.close(force: true);
+      await folder.delete(recursive: true);
+    });
+
+    /// What is in the file, or null when nobody can read it.
+    Future<SavedData?> savedFile() =>
+        SavedRestaurants(getFolder: () async => folder).read();
+
+    test('no saved file: loads, and makes the file', () async {
+      expect(file.existsSync(), isFalse);
+      final list = await app.read(publishedRestaurantsProvider.future);
+      expect(list.single.name, 'Lahori Dera');
+      expect((await savedFile())!.restaurants.single.name, 'Lahori Dera');
+    });
+
+    test('damaged file: loads again, and repairs the file', () async {
+      await file.writeAsString('{"saved_at": "2026-12-30T10:');
+      final list = await app.read(publishedRestaurantsProvider.future);
+      expect(list.single.name, 'Lahori Dera');
+      expect((await savedFile())!.restaurants.single.name, 'Lahori Dera');
+    });
+
+    test('failed load: keeps the saved list, the file and its time', () async {
+      final time = DateTime(2026, 12, 28, 9);
+      await SavedRestaurants(getFolder: () async => folder).save([
+        {...row, 'name': 'Saved Dera'},
+      ], time);
+      final before = await file.readAsString();
+      serverWorks = false;
+
+      // Wait for the error, because the saved list comes first
+      final failed = Completer<AsyncValue<List<Restaurant>>>();
+      app.listen(publishedRestaurantsProvider, (previous, next) {
+        if (next.hasError && !failed.isCompleted) failed.complete(next);
+      });
+      final result = await failed.future.timeout(const Duration(seconds: 20));
+      expect(result.value!.single.name, 'Saved Dera');
+      expect(app.read(dataTimeProvider), time);
+      expect(await file.readAsString(), before);
     });
   });
 
@@ -171,7 +238,7 @@ void main() {
     Future<void> open(
       WidgetTester tester,
       FakeRestaurantRepository repository,
-      SavedData saved, {
+      SavedData? saved, {
       FakePhotoCache? photos,
     }) async {
       tester.view.physicalSize = const Size(400, 2000);
@@ -205,27 +272,10 @@ void main() {
       final repository = FakeRestaurantRepository(
         () async => throw Exception('no internet'),
       );
-      final saved = (
-        restaurants: [
-          place(
-            '1',
-            'Old',
-            deals: [
-              Deal(
-                id: 'x',
-                title: 'Ended deal',
-                startsOn: DateTime(2020),
-                endsOn: DateTime(2020, 2),
-              ),
-            ],
-          ),
-        ],
-        savedAt: yesterday,
-      );
+      final saved = (restaurants: [place('1', 'Old')], savedAt: yesterday);
       await open(tester, repository, saved);
       await tester.pumpAndSettle();
       expect(find.text('Old'), findsOneWidget);
-      expect(find.text('Ended deal'), findsNothing);
       expect(
         find.text("You're offline. Prices last updated yesterday."),
         findsOneWidget,
@@ -249,6 +299,76 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('New'), findsOneWidget);
       expect(banner, findsNothing);
+    });
+
+    testWidgets('no saved file and no internet: an error, then Try again', (
+      tester,
+    ) async {
+      final repository = FakeRestaurantRepository(
+        () async => throw Exception('no internet'),
+      );
+      await open(tester, repository, null);
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load restaurants'), findsOneWidget);
+      expect(banner, findsNothing); // there are no old prices to warn about
+
+      repository.load = () async => [place('1', 'New')];
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+      expect(find.text('Could not load restaurants'), findsNothing);
+    });
+
+    testWidgets('hides deals that ended after the data was saved', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      DateTime inDays(int days) =>
+          DateTime(now.year, now.month, now.day + days);
+      Deal deal(String title, int endsInDays) => Deal(
+        id: title,
+        title: title,
+        startsOn: inDays(-30),
+        endsOn: inDays(endsInDays),
+      );
+      await open(
+        tester,
+        FakeRestaurantRepository(() async => throw Exception('no internet')),
+        (
+          restaurants: [
+            place(
+              '1',
+              'Dera',
+              deals: [deal('Ended yesterday', -1), deal('Last day today', 0)],
+            ),
+            place('2', 'Cafe', deals: [deal('Ended last week', -7)]),
+          ],
+          savedAt: inDays(-10), // all three deals were active on that day
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void expectOnlyTheActiveDeal(String page) {
+        expect(find.text('Last day today'), findsOneWidget, reason: page);
+        expect(find.textContaining('Ended'), findsNothing, reason: page);
+      }
+
+      expectOnlyTheActiveDeal('Home');
+
+      await tester.tap(find.text('View all').first); // the deals screen
+      await tester.pumpAndSettle();
+      expectOnlyTheActiveDeal('Deals');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('With deals'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cafe'), findsNothing); // its only deal has ended
+      await tester.tap(find.text('Dera'));
+      await tester.pumpAndSettle();
+      expectOnlyTheActiveDeal('Restaurant page');
     });
 
     testWidgets('shows seen photos, and our icon for the others', (
