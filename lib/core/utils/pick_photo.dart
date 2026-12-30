@@ -20,3 +20,19 @@ final pickPhotoProvider = Provider<Future<Uint8List?> Function()>(
     return file?.readAsBytes();
   },
 );
+
+/// Takes or chooses a photo of a printed menu and gives back where it is on the
+/// phone, or null if they changed their mind. It stays bigger and sharper than
+/// a dish photo, because small letters must be readable. It is not uploaded.
+final pickMenuPhotoProvider = Provider<Future<String?> Function(ImageSource)>(
+  (ref) => (source) async {
+    final file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 3500,
+      maxHeight: 3500,
+      imageQuality: 95,
+      requestFullMetadata: false,
+    );
+    return file?.path;
+  },
+);

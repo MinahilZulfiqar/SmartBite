@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +53,16 @@ class _AdminMenuScreenState extends ConsumerState<AdminMenuScreen> {
         // Space at the bottom, so the button never covers the last dish
         padding: const EdgeInsets.all(AppSpacing.md).copyWith(bottom: 96),
         children: [
+          // Chrome cannot read text from photos
+          if (!kIsWeb) ...[
+            OutlinedButton.icon(
+              onPressed: () =>
+                  context.push(AppRoutes.adminScanMenu(widget.restaurantId)),
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: const Text('Scan menu'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           AdminAsync(
             value: ref.watch(provider),
             errorTitle: 'Could not load the menu',

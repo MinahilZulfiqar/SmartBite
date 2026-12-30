@@ -4,10 +4,12 @@ import 'dart:typed_data';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/internet.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
+import 'package:smartbite/core/utils/read_menu_text.dart';
 import 'package:smartbite/core/widgets/saved_photo.dart';
 import 'package:smartbite/data/models/admin_deal.dart';
 import 'package:smartbite/data/models/admin_menu.dart';
@@ -310,6 +312,8 @@ Widget testApp({
   Future<bool> Function(Uri link)? openLink,
   bool hasInternet = true, // only checked before opening a link
   Future<Uint8List?> Function()? pickPhoto,
+  Future<String?> Function(ImageSource source)? pickMenuPhoto,
+  Future<String> Function(String path)? readMenuText,
   FakePhotoCache? photos,
 }) => ProviderScope(
   overrides: [
@@ -328,6 +332,8 @@ Widget testApp({
     chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
     photoCacheProvider.overrideWithValue(photos ?? FakePhotoCache()),
     pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
+    pickMenuPhotoProvider.overrideWithValue(pickMenuPhoto ?? (_) async => null),
+    readMenuTextProvider.overrideWithValue(readMenuText ?? (_) async => ''),
     hasInternetProvider.overrideWithValue(() async => hasInternet),
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
