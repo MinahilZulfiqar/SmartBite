@@ -15,8 +15,11 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases and places closed for the night are fixed |
 
 - Offline browsing (planned for after the demo) is built, and Minahil tested it on the phone.
-- `flutter analyze` shows no issues and all 280 app tests and 20 function tests pass.
-- All of this is on GitHub, and the newest chat function is live on Supabase.
+- Menu scanning, step 1, is built: "Scan menu" on the admin menu page reads a photo on the phone and shows the text. Nothing is saved yet.
+- Menu scanning, step 2, is deployed and tried with a real admin login (`supabase/tests/scan_menu_try.mjs`): all 8 dishes were right. Groq can send a broken "ñ" or long dash; then Gemini is asked, which takes about 13 seconds instead of 5. The function `scan-menu` turns the photo and text into a draft in `ocr_extractions`. Groq `qwen/qwen3.8-27b` (a preview model) first, then Gemini. All model names are in `supabase/functions/_shared/ai.ts`. Next: connect it to the app, an editable draft, admin approval.
+- The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
+- `flutter analyze` shows no issues and all 286 app tests and 31 function tests pass.
+- Everything except menu scanning is on GitHub, and the newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step
 
@@ -25,6 +28,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Still to check on the phone
 
+- Scan menu: take a photo, choose a photo, and try a blurry one. Check a menu with two columns: the names and prices may come in a mixed order.
 - AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.

@@ -61,3 +61,6 @@ app.*.map.json
 
 # Reports made by Gradle
 /android/build/
+
+# Made by the Supabase command line tool
+/supabase/.temp/
