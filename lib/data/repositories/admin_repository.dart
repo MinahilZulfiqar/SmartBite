@@ -354,9 +354,9 @@ class AdminRepository {
   }
 
   /// Sends a photo of a printed menu and the text that the phone read. Our
-  /// Supabase function "scan-menu" asks the AI and saves a draft. Nothing is
-  /// published.
-  Future<MenuDraft> scanMenu(
+  /// Supabase function "scan-menu" asks the AI and saves a draft. Returns the id
+  /// of the draft.
+  Future<String> scanMenu(
     String restaurantId,
     PhotoFile photo,
     String text,
@@ -383,7 +383,7 @@ class AdminRepository {
             },
           )
           .timeout(_scanTimeout);
-      return MenuDraft.fromJson(response.data as Map<String, dynamic>);
+      return (response.data as Map<String, dynamic>)['id'] as String;
     } on FunctionException catch (error) {
       // The function said no, so there is no draft that needs this photo. When
       // the internet stops (status 0), we cannot know that, so it stays.
@@ -395,6 +395,51 @@ class AdminRepository {
         }
       }
       rethrow;
+    }
+  }
+
+  /// The menu drafts that nobody has approved yet, newest first.
+  Future<List<MenuDraft>> getDrafts(String restaurantId) async {
+    final rows = await _client
+        .from('ocr_extractions')
+        .select('id, image_path, created_at, draft_items')
+        .eq('restaurant_id', restaurantId)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false)
+        .timeout(_timeout);
+    return rows.map(MenuDraft.fromJson).toList();
+  }
+
+  Future<void> saveDraft(String draftId, List<DraftDish> dishes) => _client
+      .from('ocr_extractions')
+      .update({
+        'draft_items': [for (final dish in dishes) dish.toJson()],
+      })
+      .eq('id', draftId)
+      .eq('status', 'pending') // an approved draft must stay as it was
+      .select('id')
+      .single()
+      .timeout(_timeout);
+
+  /// The bucket is private, so there is no link for this photo.
+  Future<Uint8List> getDraftPhoto(String path) =>
+      _client.storage.from('menu-scans').download(path).timeout(_photoTimeout);
+
+  Future<void> deleteDraft(MenuDraft draft) async {
+    await _client
+        .from('ocr_extractions')
+        .delete()
+        .eq('id', draft.id)
+        .select('id')
+        .single()
+        .timeout(_timeout);
+    try {
+      await _client.storage
+          .from('menu-scans')
+          .remove([draft.photoPath])
+          .timeout(_timeout);
+    } catch (error) {
+      debugPrint('Could not delete menu photo: $error');
     }
   }
 }
@@ -487,6 +532,23 @@ final adminMenuProvider = FutureProvider.autoDispose.family<AdminMenu, String>((
     rethrow;
   }
 }, retry: (retryCount, error) => null);
+
+/// The menu drafts of one restaurant that wait for a check.
+final adminDraftsProvider = FutureProvider.autoDispose
+    .family<List<MenuDraft>, String>((ref, restaurantId) async {
+      try {
+        return await ref.watch(adminRepositoryProvider).getDrafts(restaurantId);
+      } catch (error) {
+        debugPrint('Could not load drafts $restaurantId: $error');
+        rethrow;
+      }
+    }, retry: (retryCount, error) => null);
+
+/// The photo of a printed menu.
+final draftPhotoProvider = FutureProvider.autoDispose.family<Uint8List, String>(
+  (ref, path) => ref.watch(adminRepositoryProvider).getDraftPhoto(path),
+  retry: (retryCount, error) => null,
+);
 
 /// All deals of one restaurant.
 final adminDealsProvider = FutureProvider.autoDispose

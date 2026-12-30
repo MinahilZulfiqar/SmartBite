@@ -11,6 +11,7 @@ import '../../data/models/admin_menu.dart';
 import '../../data/repositories/admin_repository.dart';
 import 'widgets/admin_async.dart';
 import 'widgets/dish_card.dart';
+import 'widgets/drafts_card.dart';
 import 'widgets/price_check_card.dart';
 
 /// All dishes of one restaurant, by section, with search.
@@ -63,6 +64,7 @@ class _AdminMenuScreenState extends ConsumerState<AdminMenuScreen> {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
+          DraftsCard(restaurantId: widget.restaurantId),
           AdminAsync(
             value: ref.watch(provider),
             errorTitle: 'Could not load the menu',

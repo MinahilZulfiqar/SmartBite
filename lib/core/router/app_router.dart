@@ -12,6 +12,7 @@ import '../../features/admin/admin_menu_screen.dart';
 import '../../features/admin/admin_restaurant_screen.dart';
 import '../../features/admin/admin_restaurants_screen.dart';
 import '../../features/admin/deal_form_screen.dart';
+import '../../features/admin/draft_screen.dart';
 import '../../features/admin/dish_form_screen.dart';
 import '../../features/admin/restaurant_form_screen.dart';
 import '../../features/admin/scan_menu_screen.dart';
@@ -54,6 +55,8 @@ class AppRoutes {
   static String adminMenu(String id) => '/admin/restaurants/$id/menu';
   static String adminNewDish(String id) => '/admin/restaurants/$id/menu/new';
   static String adminScanMenu(String id) => '/admin/restaurants/$id/menu/scan';
+  static String adminDraft(String id, String draftId) =>
+      '/admin/restaurants/$id/menu/drafts/$draftId';
   static String adminDish(String id, String dishId) =>
       '/admin/restaurants/$id/menu/$dishId';
   static String adminDeals(String id) => '/admin/restaurants/$id/deals';
@@ -204,6 +207,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.adminScanMenu(':id'),
             builder: (context, state) =>
                 ScanMenuScreen(restaurantId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: AppRoutes.adminDraft(':id', ':draftId'),
+            builder: (context, state) => DraftScreen(
+              restaurantId: state.pathParameters['id']!,
+              draftId: state.pathParameters['draftId']!,
+            ),
           ),
           GoRoute(
             path: AppRoutes.adminDish(':id', ':dishId'),

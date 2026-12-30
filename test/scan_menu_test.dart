@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource, XFile;
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/read_menu_text.dart';
-import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 
@@ -17,19 +16,11 @@ const menuText = 'Chicken Karahi 1250\nSeekh Kabab 480\nPlain Naan 40';
 final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4]);
 XFile photoOf(Uint8List bytes) => XFile.fromData(bytes, path: 'menu.jpg');
 
-const draft = MenuDraft(
+final draft = MenuDraft(
   id: 'd1',
-  dishes: [
-    DraftDish(
-      name: 'Karahi',
-      section: 'BBQ',
-      description: 'With butter',
-      portion: Portion.half,
-      price: 1250,
-    ),
-    DraftDish(name: 'Plain Naan', price: 40),
-    DraftDish(name: 'Seekh Kabab', section: 'BBQ'), // price could not be read
-  ],
+  photoPath: 'dera/menu-1.jpg',
+  createdAt: DateTime(2026, 12, 30, 22, 5),
+  dishes: const [DraftDish(id: '1', name: 'Karahi', price: 1250)],
 );
 
 /// Opens the menu of a restaurant and taps "Scan menu".
@@ -132,14 +123,11 @@ void main() {
     expect(find.text(menuText), findsOneWidget);
   });
 
-  testWidgets('Find the dishes sends the photo and shows the draft', (
+  testWidgets('Find the dishes sends the photo and opens the draft', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     final admin = FakeAdminRepository(() async => []);
-    final answer = Completer<MenuDraft>();
+    final answer = Completer<String>();
     admin.onScan = () => answer.future;
     await openScan(tester, read: (_) async => menuText, admin: admin);
     await tapButton(tester, 'Choose photo');
@@ -149,21 +137,18 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.textContaining('up to a minute and a half'), findsOneWidget);
-    answer.complete(draft);
+    admin.drafts = [draft]; // the function saved it
+    answer.complete('d1');
     await tester.pumpAndSettle();
     expect(admin.calls, ['scan dera image/jpeg $menuText']);
-    expect(find.text('3 dishes found'), findsOneWidget);
-    expect(find.text('BBQ'), findsOneWidget); // one heading for both dishes
-    expect(find.text('No section'), findsOneWidget);
-    expect(find.text('Half: Rs. 1,250'), findsOneWidget);
-    expect(find.text('Rs. 40'), findsOneWidget);
-    expect(find.text('Price not found'), findsOneWidget);
-    expect(find.text('With butter'), findsOneWidget);
+    expect(find.text('Check draft'), findsOneWidget);
+    expect(find.text('Karahi'), findsOneWidget);
 
-    // Another photo starts again with its own text
-    await tapButton(tester, 'Choose photo');
-    expect(find.text('3 dishes found'), findsNothing);
-    expect(find.text(menuText), findsOneWidget);
+    // Back goes to the menu, not to the scan page
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Drafts to check'), findsOneWidget);
+    expect(find.text('Scanned 30 Dec 2026, 10:05 PM'), findsOneWidget);
   });
 
   testWidgets('After an error the text stays, and a new try works', (
@@ -174,7 +159,8 @@ void main() {
       status: 503,
       details: {'error': 'ai_unavailable'},
     );
-    admin.onScan = () async => error == null ? draft : throw error;
+    admin.drafts = [draft];
+    admin.onScan = () async => error == null ? 'd1' : throw error;
     await openScan(tester, read: (_) async => menuText, admin: admin);
     await tapButton(tester, 'Choose photo');
     await tapButton(tester, 'Find the dishes');
@@ -187,7 +173,7 @@ void main() {
 
     error = null;
     await tapButton(tester, 'Find the dishes');
-    expect(find.text('3 dishes found'), findsOneWidget);
+    expect(find.text('Check draft'), findsOneWidget);
   });
 
   testWidgets('A file that is not a photo is not sent', (tester) async {

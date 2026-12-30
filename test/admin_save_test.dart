@@ -8,6 +8,7 @@ import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/map_point.dart';
 import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/menu.dart';
+import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/repositories/admin_repository.dart';
@@ -71,26 +72,7 @@ void main() {
           response.write(
             jsonEncode(
               scanWorks
-                  ? {
-                      'id': 'd1',
-                      'ai': 'groq',
-                      'dishes': [
-                        {
-                          'section': 'BBQ',
-                          'name': 'Karahi',
-                          'description': '',
-                          'portion': 'half',
-                          'price': 1250,
-                        },
-                        {
-                          'section': '',
-                          'name': 'Naan',
-                          'description': '',
-                          'portion': '',
-                          'price': null,
-                        },
-                      ],
-                    }
+                  ? {'id': 'd1', 'ai': 'groq', 'dishes': <Object>[]}
                   : {'error': 'no_dishes'},
             ),
           );
@@ -158,7 +140,7 @@ void main() {
     );
 
     test('A menu photo goes to the private bucket, then to the AI', () async {
-      final draft = await repository.scanMenu(
+      final id = await repository.scanMenu(
         'r1',
         PhotoFile.fromBytes(jpeg)!,
         'x' * 25000,
@@ -174,9 +156,45 @@ void main() {
       expect(body['restaurant_id'], 'r1');
       expect(requests[0], endsWith(body['image_path'] as String));
       expect(body['raw_text'], hasLength(20000)); // the function's limit
-      expect(draft.dishes.first.portion, Portion.half);
-      expect(draft.dishes.last.portion, isNull);
-      expect(draft.dishes.last.price, isNull);
+      expect(id, 'd1');
+    });
+
+    test('A draft is saved only while it is pending', () async {
+      await repository.saveDraft('d1', const [
+        DraftDish(id: '1', name: 'Naan', price: 40, isIncluded: false),
+      ]);
+      expect(requests.single, startsWith('PATCH /rest/v1/ocr_extractions'));
+      expect(requests.single, contains('id=eq.d1'));
+      expect(requests.single, contains('status=eq.pending'));
+      expect(bodies.single, {
+        'draft_items': [
+          {
+            'id': '1',
+            'name': 'Naan',
+            'section': '',
+            'description': '',
+            'portion': 'full',
+            'price': 40,
+            'course': null,
+            'serves': 1,
+            'is_included': false,
+          },
+        ],
+      });
+    });
+
+    test('Deleting a draft also deletes its private photo', () async {
+      await repository.deleteDraft(
+        MenuDraft(
+          id: 'd1',
+          photoPath: 'r1/menu-1.jpg',
+          createdAt: DateTime(2026),
+          dishes: const [],
+        ),
+      );
+      expect(requests[0], startsWith('DELETE /rest/v1/ocr_extractions'));
+      expect(requests[0], contains('id=eq.d1'));
+      expect(requests[1], startsWith('DELETE /storage/v1/object/menu-scans'));
     });
 
     test('Without a draft, the menu photo is deleted again', () async {

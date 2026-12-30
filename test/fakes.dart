@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -197,19 +198,45 @@ class FakeAdminRepository implements AdminRepository {
   Future<void> deleteDish(String restaurantId, AdminDish dish) async =>
       _record('delete dish ${dish.name}');
 
-  /// What the AI finds on a menu photo.
-  Future<MenuDraft> Function() onScan = () async =>
-      const MenuDraft(id: 'draft', dishes: []);
+  /// The id of the draft that the AI made from a menu photo.
+  Future<String> Function() onScan = () async => 'd1';
 
   @override
-  Future<MenuDraft> scanMenu(
-    String restaurantId,
-    PhotoFile photo,
-    String text,
-  ) {
+  Future<String> scanMenu(String restaurantId, PhotoFile photo, String text) {
     calls.add('scan $restaurantId ${photo.contentType} $text');
     return onScan();
   }
+
+  List<MenuDraft> drafts = [];
+  List<DraftDish>? savedDraft;
+
+  /// Lets a test decide when, and if, saving a draft is finished.
+  Future<void> Function() onSaveDraft = () async {};
+
+  @override
+  Future<List<MenuDraft>> getDrafts(String restaurantId) async => drafts;
+
+  @override
+  Future<void> saveDraft(String draftId, List<DraftDish> dishes) async {
+    _record('save draft $draftId');
+    await onSaveDraft();
+    savedDraft = dishes;
+  }
+
+  @override
+  Future<void> deleteDraft(MenuDraft draft) async {
+    _record('delete draft ${draft.id}');
+    drafts = [
+      for (final other in drafts)
+        if (other.id != draft.id) other,
+    ];
+  }
+
+  @override
+  Future<Uint8List> getDraftPhoto(String path) async => base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA'
+    'WjR9awAAAABJRU5ErkJggg==',
+  );
 
   /// What the deals page shows.
   List<Deal> deals = [];
