@@ -60,6 +60,22 @@ String formatMinutes(int minutes) {
   return '$hour12:$minute ${hour < 12 ? 'AM' : 'PM'}';
 }
 
+/// "Closed now • opens 11:00 AM", "... tomorrow 11:00 AM" or "... Fri 11:00 AM".
+String closedNowText(DateTime? nextOpening, DateTime now) {
+  if (nextOpening == null) return 'Closed now';
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  bool isOn(int daysAhead) =>
+      DateTime(now.year, now.month, now.day + daysAhead) ==
+      DateTime(nextOpening.year, nextOpening.month, nextOpening.day);
+  final day = isOn(0)
+      ? ''
+      : isOn(1)
+      ? 'tomorrow '
+      : '${days[nextOpening.weekday - 1]} ';
+  final time = formatMinutes(nextOpening.hour * 60 + nextOpening.minute);
+  return 'Closed now • opens $day$time';
+}
+
 /// "Ayesha Khan" becomes "AK".
 String initialsOf(String name) => name
     .split(' ')

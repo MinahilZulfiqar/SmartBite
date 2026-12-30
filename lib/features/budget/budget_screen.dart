@@ -206,10 +206,10 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       final hasChoices = _category != null || _area != null;
       return EmptyState(
         icon: Icons.storefront_outlined,
-        title: 'No open restaurant found',
+        title: 'No restaurant found',
         message: hasChoices
-            ? 'Nothing is open for this category and area right now.'
-            : 'All restaurants are closed right now. Please try again later.',
+            ? 'Nothing matches this category and area.'
+            : 'There is no meal to suggest right now. Please try again later.',
         action: hasChoices
             ? OutlinedButton(
                 onPressed: () => setState(() => _category = _area = null),
@@ -219,12 +219,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       );
     }
     final price = formatRupees(lowest.total);
+    final isClosed = lowest.restaurant.isClosedForNowAt(DateTime.now());
     return EmptyState(
       icon: Icons.account_balance_wallet_outlined,
       title: 'Nothing fits this budget',
       message:
           'The lowest budget that works for $group is $price, at '
-          '${lowest.restaurant.name}.',
+          '${lowest.restaurant.name}'
+          '${isClosed ? ', which is closed now' : ''}.',
       action: FilledButton(
         onPressed: () {
           _budget.text = '${lowest.total}';
@@ -255,8 +257,8 @@ class _ResultsTitle extends StatelessWidget {
           style: text.titleLarge,
         ),
         Text(
-          'The cheapest meal for everyone at each restaurant. Deals, tax and '
-          'delivery are not counted.',
+          'The cheapest meal for everyone at each restaurant, open ones first. '
+          'Deals, tax and delivery are not counted.',
           style: text.bodySmall,
         ),
       ],

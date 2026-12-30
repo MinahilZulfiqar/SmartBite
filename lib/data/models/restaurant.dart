@@ -106,6 +106,11 @@ class Restaurant {
     return openingHours.isUnknown ? null : openingHours.isOpenAt(now);
   }
 
+  /// Closed now, but only because of its opening hours. Not for a place that
+  /// is temporarily or permanently closed.
+  bool isClosedForNowAt(DateTime now) =>
+      availability == Availability.open && isOpenAt(now) == false;
+
   List<Deal> activeDeals(DateTime now) =>
       deals.where((deal) => deal.isActiveOn(now)).toList();
 

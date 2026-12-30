@@ -14,14 +14,13 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 6 | Chatbot | All three parts are built: the Supabase function, the search step and the chat page. Works on the phone; more checks are below |
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases are tested and fixed |
 
-- `flutter analyze` shows no issues and all 238 app tests and 20 function tests pass.
-- The code up to `8b3d33e` (budget, chatbot and the hard budget cases) is on GitHub.
+- `flutter analyze` shows no issues and all 244 app tests and 20 function tests pass.
+- The code up to `36c38af` is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
-1. Deploy `supabase/functions/chat/index.ts` once more on Supabase. Until then, the chatbot mixes a new question with the one before.
-2. Finish the phone checks below.
-3. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
+1. Finish the phone checks below.
+2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
 
 ## Still to check on the phone
 
@@ -37,9 +36,8 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Open problems
 
-- Chatbot, look at these when the restaurants are open: at closed places it ignores the budget ("beef burgers under 800" shows a burger for Rs. 850), and the reply may name only one of the matching dishes. A started, untested fix is in `git stash` on this laptop.
+- Chatbot, look at these again when there are more restaurants: the reply may name only one of the matching dishes (the card shows more), and "what about biryani?" or "500 each?" can forget the question before.
 - Chatbot: after about 15 quick requests in one minute both AIs refused, probably because of the free limits. One message needs two requests, so do not send many messages quickly in the demo.
-- Late at night the budget page finds nothing, because it skips closed restaurants. Do the demo when the sample restaurants are open (1 PM to 11 PM).
 - Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
 - Grub Shack has no cuisines, so the cuisine filter does not find it.
 - Search guesses similar words when nothing exact is found, and a guess can be wrong: "stake" finds "shake".

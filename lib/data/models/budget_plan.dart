@@ -3,10 +3,11 @@ import 'menu.dart';
 import 'restaurant.dart';
 
 // Budget suggestions with plain rules, no AI. The Budget page uses this file,
-// and the chatbot will use the same function, so both give the same answer.
+// and the chatbot uses the same function, so both give the same answer.
 //
 // The rules for each restaurant:
-// 1. Skip it when it is closed, or in another category or area.
+// 1. Skip it when it is temporarily or permanently closed, or in another
+//    category or area. Closed for the night is fine, but open places come first.
 // 2. Find the cheapest main dishes that are enough for everyone.
 //    If they cost more than the budget, the restaurant does not fit.
 // 3. Money left? Add the cheapest sides, but only if there is enough for
@@ -69,7 +70,8 @@ class BudgetPlan {
 class BudgetResult {
   const BudgetResult({required this.plans, this.lowestPlan});
 
-  /// One meal for each restaurant that fits, the cheapest one first.
+  /// One meal for each restaurant that fits. Open places come first, and then
+  /// the cheapest one.
   final List<BudgetPlan> plans;
 
   /// The cheapest meal of all, also when it is over the budget. Its total is
@@ -81,7 +83,8 @@ class BudgetResult {
 /// how many people a dish serves.
 const maxPeople = 50;
 
-/// Finds a meal at each restaurant. [now] decides which places are open.
+/// Finds a meal at each restaurant. [now] decides which places are open. Places
+/// that are only closed for the night are included, to plan for later.
 BudgetResult suggestMeals(
   List<Restaurant> restaurants,
   BudgetRequest request,
@@ -96,7 +99,7 @@ BudgetResult suggestMeals(
   );
 
   for (final restaurant in restaurants) {
-    if (!_matches(restaurant, request, now)) continue;
+    if (!_matches(restaurant, request)) continue;
     final wanted = _wantedDishes(
       restaurant,
       request.dish,
@@ -119,18 +122,22 @@ BudgetResult suggestMeals(
       plans.add(plan(isMeal ? _addExtras(mains, restaurant, request) : mains));
     }
   }
-  plans.sort((a, b) => a.total.compareTo(b.total));
+  int closedLast(BudgetPlan plan) =>
+      plan.restaurant.isClosedForNowAt(now) ? 1 : 0;
+  plans.sort((a, b) {
+    final byOpen = closedLast(a).compareTo(closedLast(b));
+    return byOpen != 0 ? byOpen : a.total.compareTo(b.total);
+  });
   return BudgetResult(plans: plans, lowestPlan: lowest);
 }
 
-bool _matches(Restaurant restaurant, BudgetRequest request, DateTime now) {
+bool _matches(Restaurant restaurant, BudgetRequest request) {
   if (request.category != null && restaurant.category != request.category) {
     return false;
   }
   if (request.area != null && restaurant.area != request.area) return false;
-  // Null means that we do not know the hours. Those places stay in, and the
-  // page says so.
-  return restaurant.isOpenAt(now) != false;
+  // Skips only places that are temporarily or permanently closed
+  return restaurant.availability == Availability.open;
 }
 
 /// The dishes that the user asked for, or all dishes. A dish without a course is

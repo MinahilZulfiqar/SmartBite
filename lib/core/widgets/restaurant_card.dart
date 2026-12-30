@@ -14,12 +14,16 @@ class RestaurantCard extends StatelessWidget {
     super.key,
     required this.restaurant,
     this.matchingDishes = const [],
+    this.showNextOpening = false,
   });
 
   final Restaurant restaurant;
 
   /// Dishes that match the search, so people see why this place was found.
   final List<String> matchingDishes;
+
+  /// Adds "opens 11:00 AM" to "Closed now". Only the chatbot uses it.
+  final bool showNextOpening;
 
   static const _photoWidth = 108.0;
 
@@ -40,6 +44,12 @@ class RestaurantCard extends StatelessWidget {
               child: _Details(
                 restaurant: restaurant,
                 isOpen: restaurant.isOpenAt(now),
+                closedText: closedNowText(
+                  showNextOpening
+                      ? restaurant.openingHours.nextOpeningAfter(now)
+                      : null,
+                  now,
+                ),
                 matchingDishes: matchingDishes,
               ),
             ),
@@ -76,11 +86,13 @@ class _Details extends StatelessWidget {
   const _Details({
     required this.restaurant,
     required this.isOpen,
+    required this.closedText,
     required this.matchingDishes,
   });
 
   final Restaurant restaurant;
   final bool? isOpen; // null when the opening hours are unknown
+  final String closedText;
   final List<String> matchingDishes;
 
   @override
@@ -113,7 +125,7 @@ class _Details extends StatelessWidget {
           ),
           if (isOpen != null)
             Text(
-              isOpen! ? 'Open now' : 'Closed now',
+              isOpen! ? 'Open now' : closedText,
               style: text.bodySmall?.copyWith(
                 color: isOpen! ? AppColors.success : AppColors.danger,
                 fontWeight: FontWeight.w600,

@@ -46,6 +46,17 @@ class BudgetPlanCard extends StatelessWidget {
                             'Opening hours not known',
                             style: text.bodySmall,
                           ),
+                        if (restaurant.isClosedForNowAt(now))
+                          Text(
+                            closedNowText(
+                              restaurant.openingHours.nextOpeningAfter(now),
+                              now,
+                            ),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.danger,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                       ],
                     ),
                   ),

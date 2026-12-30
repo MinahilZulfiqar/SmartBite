@@ -29,6 +29,7 @@ class ChatResults extends ConsumerWidget {
     );
     Widget placeCard(Restaurant place) => RestaurantCard(
       restaurant: place,
+      showNextOpening: true,
       matchingDishes: filters.search.isEmpty
           ? const []
           : filter.matchingDishes(place),

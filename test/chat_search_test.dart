@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/menu.dart';
+import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 
 final now = DateTime(2026, 12, 30, 20);
@@ -34,6 +35,7 @@ Restaurant place(
   String area = 'Gulberg',
   List<String> cuisines = const [],
   Availability availability = Availability.open,
+  OpeningHours hours = const OpeningHours({}),
 }) => Restaurant(
   id: name,
   name: name,
@@ -41,8 +43,14 @@ Restaurant place(
   area: area,
   cuisines: cuisines,
   availability: availability,
+  openingHours: hours,
   menus: [Menu(id: 'm', name: 'Main menu', items: items)],
 );
+
+/// Closed at 8 PM, the time of these tests.
+final morning = OpeningHours({
+  for (var day = 1; day <= 7; day++) day: (open: 480, close: 720),
+});
 
 final dera = place('Lahori Dera', [
   dish('Chicken Karahi', 2300, serves: 4, isVerified: false),
@@ -179,15 +187,25 @@ void main() {
       expect(facts['lowest_budget_restaurant'], 'Lahori Dera');
     });
 
-    test('Closed places: no meal, but the place is shown', () {
-      final closed = place('Shut Dera', [
-        dish('Karahi', 900),
-      ], availability: Availability.temporarilyClosed);
-      final result = ask(const ChatFilters(search: 'karahi', budget: 3000), [
-        closed,
-      ]);
+    test('Closed for the night: still a meal within the budget', () {
+      final places = [
+        place('Grub', [dish('Beef Burger', 799)], hours: morning),
+        place('Adda', [dish('Beef Burger', 850)], hours: morning),
+      ];
+      final result = ask(
+        const ChatFilters(search: 'beef burger', budget: 800),
+        places,
+      );
+      // Not Adda, because 850 is more than the budget
+      expect(mealsOf(result), ['Grub: 1 Beef Burger']);
+      final meal = (result.factsForAi(now)!['meals'] as List).single as Map;
+      expect(meal['open_now'], 'no');
+    });
+
+    test('A dish without a course: no meal, but the place is shown', () {
+      final result = ask(const ChatFilters(search: 'old karahi', budget: 500));
       expect(result.type, ChatResultType.places);
-      expect(placesOf(result), ['Shut Dera']);
+      expect(placesOf(result), ['Burger Adda']);
       expect(result.noMealNow, isTrue);
       expect(result.factsForAi(now), isNull); // the app's own text
     });
@@ -210,7 +228,9 @@ void main() {
     test('Open places first, at most three cards', () {
       final items = [dish('Burger', 500)];
       final result = ask(const ChatFilters(search: 'burger'), [
-        place('A', items, availability: Availability.temporarilyClosed),
+        place('A', items, hours: morning),
+        place('Gone', items, availability: Availability.permanentlyClosed),
+        place('Pause', items, availability: Availability.temporarilyClosed),
         for (final name in ['B', 'C', 'D', 'E']) place(name, items),
       ]);
       expect(placesOf(result), ['B', 'C', 'D']);

@@ -83,7 +83,8 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 
 **Budget suggestions**
 - The rules are plain code in `lib/data/models/budget_plan.dart`, not AI. The chatbot must use the same function.
-- For each open restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- For each restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- Open places come first. Places that are only closed for the night are included, with "Closed now • opens 11:00 AM". Skip only places that are temporarily or permanently closed.
 - The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish.
 - Never go over the budget. Skip dishes that are not available or have no course. If nothing fits, show the lowest budget that works.
 

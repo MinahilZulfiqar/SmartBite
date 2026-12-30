@@ -149,3 +149,8 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - Fixed in the chatbot: more than 50 people gets a clear message instead of a plan for 50. The cards now say "For 4 people within Rs. 3,000", and ask how many people when nobody said it.
 - Found on the phone and fixed: when the places were closed, the AI called a dish price the "lowest budget". The app now writes that answer itself.
 - Found on the phone and fixed: "food in gulberg" after a karahi question searched for karahi. The AI now only says whether a message is a follow-up, and our own code in the function combines it with the question before.
+
+**Closed for the night**
+- The budget page and the chatbot now also suggest places that are only closed for the night, with "Closed now • opens 11:00 AM". Open places come first. Places that are temporarily or permanently closed are skipped.
+- This also fixed the chatbot showing a burger for Rs. 850 under a budget of 800: closed places now follow the budget too.
+- When the reply step fails, the cards show with a ready-made sentence. This was there already, and now every kind of failure has a test.

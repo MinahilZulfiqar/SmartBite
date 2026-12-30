@@ -155,30 +155,37 @@ void main() {
       expect(suggest([drinks], 600, 1).lowestPlan, isNull);
     });
 
-    test('Skips closed places, keeps places without hours', () {
-      final items = [dish('Burger', 500)];
+    test('Open first, then closed for the night, never closed for longer', () {
+      final evening = OpeningHours({
+        for (var day = 1; day <= 7; day++) day: (open: 1080, close: 1380),
+      });
       final places = [
-        place('Shut', items, availability: Availability.temporarilyClosed),
         place(
-          'Evening',
-          items,
-          hours: OpeningHours({
-            for (var day = 1; day <= 7; day++) day: (open: 1080, close: 1380),
-          }),
+          'Temporarily',
+          [dish('Burger', 100)],
+          hours: evening,
+          availability: Availability.temporarilyClosed,
         ),
-        place('Unknown', items),
+        place('Permanently', [
+          dish('Burger', 100),
+        ], availability: Availability.permanentlyClosed),
+        place('Evening', [dish('Burger', 300)], hours: evening),
+        place('Unknown', [dish('Burger', 500)]),
       ];
-      List<String> openAt(int hour) => [
+      List<String> namesAt(int hour, {int budget = 500}) => [
         for (final plan in suggest(
           places,
-          500,
+          budget,
           1,
           at: DateTime(2026, 12, 30, hour),
         ).plans)
           plan.restaurant.name,
       ];
-      expect(openAt(12), ['Unknown']);
-      expect(openAt(20), ['Evening', 'Unknown']);
+      expect(namesAt(12), ['Unknown', 'Evening']); // open first
+      expect(namesAt(20), ['Evening', 'Unknown']); // both open: cheapest first
+      // The budget also counts for closed places
+      expect(namesAt(12, budget: 299), isEmpty);
+      expect(suggest(places, 1, 1).lowestPlan!.restaurant.name, 'Evening');
     });
 
     test('Category and area, cheapest first', () {
@@ -370,13 +377,35 @@ void main() {
       expect(find.text('Rs. 0'), findsOneWidget); // money left
     });
 
-    testWidgets('Nothing open: says so, and can search everywhere', (
+    testWidgets('Closed for the night: shows when it opens', (tester) async {
+      // Opens in two hours, also when the test runs late in the evening
+      final opening = now.add(const Duration(hours: 2));
+      final hours = OpeningHours({
+        opening.weekday: (
+          open: opening.hour * 60 + opening.minute,
+          close: (opening.hour * 60 + opening.minute + 30) % 1440,
+        ),
+      });
+      await openBudget(tester, [
+        place('Night Dera', [dish('Karahi', 900)], hours: hours),
+        cafe,
+      ]);
+      await search(tester, '5000');
+      expect(find.textContaining('Closed now • opens'), findsOneWidget);
+      // The cafe is not cheaper, but it is open
+      expect(
+        tester.getTopLeft(find.text('Chai Cafe')).dy,
+        lessThan(tester.getTopLeft(find.text('Night Dera')).dy),
+      );
+    });
+
+    testWidgets('Nothing matches: says so, and can search everywhere', (
       tester,
     ) async {
       await openBudget(tester, [dera, cafe]);
       await tap(tester, 'Continental');
       await search(tester, '3000');
-      expect(find.text('No open restaurant found'), findsOneWidget);
+      expect(find.text('No restaurant found'), findsOneWidget);
       await tap(tester, 'Search everywhere');
       expect(find.text('Lahori Dera'), findsOneWidget);
     });

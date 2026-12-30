@@ -82,13 +82,13 @@ class ChatResult {
 
   final ChatResultType type;
   final ChatFilters filters;
-  final List<BudgetPlan> meals; // the cheapest first
+  final List<BudgetPlan> meals; // open places first, then the cheapest
   final BudgetPlan? lowestPlan; // only for overBudget
   final List<Restaurant> places; // open ones first
   final int totalFound; // can be more than the cards
 
-  /// True when there was a budget, but we could only find the places. Usually
-  /// they are closed right now.
+  /// True when there was a budget, but we could only find the places, because
+  /// their matching dishes have no course yet.
   final bool noMealNow;
 
   /// True when the area has nothing, so these results are from other areas.
@@ -145,6 +145,7 @@ class ChatResult {
             'per_person': meal.perPerson,
             'money_left': meal.moneyLeft,
             'all_prices_verified': !meal.hasUncheckedPrices(now),
+            if (meal.restaurant.isClosedForNowAt(now)) 'open_now': 'no',
           },
       ],
     },
@@ -248,6 +249,8 @@ ChatResult _search(
       if (matchesSearch(filters.area, restaurant.area)) restaurant,
   ];
   if (nearby.isEmpty) return ChatResult(ChatResultType.unknownArea, filters);
+  // Only places that are closed for longer. Closed for the night is fine.
+  nearby.removeWhere((place) => place.availability != Availability.open);
 
   if (filters.budget > 0) {
     final result = suggestMeals(
@@ -271,8 +274,8 @@ ChatResult _search(
     if (result.lowestPlan case final lowest?) {
       return ChatResult(ChatResultType.overBudget, filters, lowestPlan: lowest);
     }
-    // No meal at all, for example because the places are closed. Then we
-    // still show the places below.
+    // No meal at all, because no matching dish has a course. Then we still
+    // show the places below.
   }
 
   final found = RestaurantFilter(
@@ -281,7 +284,7 @@ ChatResult _search(
   ).apply(nearby, now);
   if (found.isEmpty) return ChatResult(ChatResultType.nothingFound, filters);
 
-  bool isClosed(Restaurant place) => place.isOpenAt(now) == false;
+  bool isClosed(Restaurant place) => place.isClosedForNowAt(now);
   final openFirst = [
     ...found.where((place) => !isClosed(place)),
     ...found.where(isClosed),

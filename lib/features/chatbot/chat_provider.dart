@@ -152,10 +152,7 @@ String ownReply(ChatResult result) {
     ChatResultType.meals =>
       'Here is what fits your budget of ${formatRupees(filters.budget)}.',
     ChatResultType.places when result.noMealNow =>
-      result.places.every((place) => place.isOpenAt(DateTime.now()) == false)
-          ? 'These places match, but they are closed right now, so I cannot '
-                'plan a meal for your budget.'
-          : 'These places match, but I could not plan a meal for your budget.',
+      'These places match, but I could not plan a meal for your budget.',
     ChatResultType.places => 'Here is what I found.',
   };
 }

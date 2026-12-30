@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/core/widgets/restaurant_card.dart';
 import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/menu.dart';
+import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/features/budget/widgets/budget_plan_card.dart';
 import 'package:smartbite/features/restaurant/restaurant_screen.dart';
@@ -14,9 +16,9 @@ import 'fakes.dart';
 Restaurant place(
   String name,
   String area, {
-  Availability availability = Availability.open,
+  OpeningHours hours = const OpeningHours({}),
 }) => Restaurant(
-  availability: availability,
+  openingHours: hours,
   id: name,
   name: name,
   category: Category.desi,
@@ -215,24 +217,56 @@ void main() {
     expect(find.textContaining('More people?'), findsOneWidget); // the old one
   });
 
-  testWidgets('Closed places: our own text, not the AI', (tester) async {
+  testWidgets('Closed for the night: a meal and when it opens', (tester) async {
+    final opening = DateTime.now().add(const Duration(hours: 2));
     chat.onUnderstand = (_) async => karahi;
     await openChat(
       tester,
       restaurants: FakeRestaurantRepository(
         () async => [
           place(
-            'Shut Dera',
+            'Night Dera',
             'Gulberg',
-            availability: Availability.temporarilyClosed,
+            hours: OpeningHours({
+              opening.weekday: (
+                open: opening.hour * 60 + opening.minute,
+                close: (opening.hour * 60 + opening.minute + 30) % 1440,
+              ),
+            }),
           ),
         ],
       ),
     );
     await ask(tester, 'karahi for 4 under 3000');
-    expect(find.textContaining('they are closed right now'), findsOneWidget);
-    expect(find.text('Shut Dera'), findsOneWidget);
-    expect(chat.facts, isEmpty);
+    expect(find.byType(BudgetPlanCard), findsOneWidget);
+    expect(find.textContaining('Closed now • opens'), findsOneWidget);
+
+    // Without a budget it is a place card, with the same label
+    chat.onUnderstand = (_) async => const ChatFilters(search: 'karahi');
+    await ask(tester, 'karahi');
+    expect(find.byType(RestaurantCard), findsOneWidget);
+    expect(find.textContaining('Closed now • opens'), findsNWidgets(2));
+  });
+
+  testWidgets('Every way the reply can fail still shows the cards', (
+    tester,
+  ) async {
+    await openChat(tester);
+    final failures = <Object>[
+      const FunctionException(status: 503), // both AIs are busy
+      TimeoutException('slow'),
+      Exception('no internet'),
+      TypeError(), // a strange answer
+    ];
+    for (final (index, failure) in failures.indexed) {
+      chat.onReply = () async => throw failure;
+      chat.onUnderstand = (_) async => const ChatFilters(search: 'karahi');
+      await ask(tester, 'karahi $index');
+      expect(find.text('Here is what I found.'), findsOneWidget);
+      expect(find.byType(RestaurantCard), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+      await tap(tester, find.byTooltip('New chat'));
+    }
   });
 
   testWidgets('More than 50 people: says so, without a second request', (

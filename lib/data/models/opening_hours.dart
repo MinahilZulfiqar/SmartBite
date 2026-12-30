@@ -57,6 +57,19 @@ class OpeningHours {
     return null;
   }
 
+  /// When it opens the next time after [now]. Null when no day has hours.
+  DateTime? nextOpeningAfter(DateTime now) {
+    // Up to 7 days ahead, for a place that opens only once a week
+    for (var ahead = 0; ahead <= 7; ahead++) {
+      final day = DateTime(now.year, now.month, now.day + ahead);
+      final hours = onDayOf(day);
+      if (hours == null) continue;
+      final opening = DateTime(day.year, day.month, day.day, 0, hours.open);
+      if (opening.isAfter(now)) return opening;
+    }
+    return null;
+  }
+
   /// 1410 becomes "23:30".
   static String _time(int minutes) =>
       '${'${minutes ~/ 60}'.padLeft(2, '0')}:'
