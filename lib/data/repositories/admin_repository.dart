@@ -1,13 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show FileOptions, PostgrestException, Supabase, SupabaseClient;
+    show
+        FileOptions,
+        FunctionException,
+        PostgrestException,
+        StorageException,
+        Supabase,
+        SupabaseClient;
 
 import '../models/admin_deal.dart';
 import '../models/admin_menu.dart';
 import '../models/admin_restaurant.dart';
 import '../models/deal.dart';
 import '../models/menu.dart';
+import '../models/menu_draft.dart';
 import '../models/restaurant_link.dart';
 import 'restaurant_repository.dart';
 
@@ -23,6 +32,8 @@ class AdminRepository {
   final SupabaseClient _client;
 
   static const _timeout = Duration(seconds: 15);
+  // A little longer than Groq and Gemini together (40 + 40 seconds)
+  static const _scanTimeout = Duration(seconds: 110);
   static const _photoTimeout = Duration(seconds: 60); // for slow internet
 
   /// Published and draft restaurants, newest first.
@@ -341,6 +352,51 @@ class AdminRepository {
       debugPrint('Could not delete old photo: $error');
     }
   }
+
+  /// Sends a photo of a printed menu and the text that the phone read. Our
+  /// Supabase function "scan-menu" asks the AI and saves a draft. Nothing is
+  /// published.
+  Future<MenuDraft> scanMenu(
+    String restaurantId,
+    PhotoFile photo,
+    String text,
+  ) async {
+    final time = DateTime.now().millisecondsSinceEpoch;
+    final path = '$restaurantId/menu-$time.${photo.extension}';
+    final storage = _client.storage.from('menu-scans'); // private
+    await storage
+        .uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: FileOptions(contentType: photo.contentType),
+        )
+        .timeout(_photoTimeout);
+    try {
+      final response = await _client.functions
+          .invoke(
+            'scan-menu',
+            body: {
+              'restaurant_id': restaurantId,
+              'image_path': path,
+              // The function accepts at most 20,000 letters
+              'raw_text': text.length > 20000 ? text.substring(0, 20000) : text,
+            },
+          )
+          .timeout(_scanTimeout);
+      return MenuDraft.fromJson(response.data as Map<String, dynamic>);
+    } on FunctionException catch (error) {
+      // The function said no, so there is no draft that needs this photo. When
+      // the internet stops (status 0), we cannot know that, so it stays.
+      if (error.status != 0) {
+        try {
+          await storage.remove([path]).timeout(_timeout);
+        } catch (error) {
+          debugPrint('Could not delete menu photo: $error');
+        }
+      }
+      rethrow;
+    }
+  }
 }
 
 /// What the dish form wants to save.
@@ -466,6 +522,29 @@ void reloadRestaurants(WidgetRef ref, {String? id}) {
     ref.invalidate(adminMenuProvider(id));
     ref.invalidate(adminDealsProvider(id));
   }
+}
+
+/// Turns an error of a menu scan into a message people can understand.
+String scanErrorMessage(Object error) {
+  if (error is FunctionException && error.status != 0) {
+    final details = error.details;
+    return switch (details is Map ? details['error'] : null) {
+      'no_dishes' => 'No dishes found. Please use a photo of one menu page.',
+      'ai_unavailable' =>
+        'Both AI services are busy, or the menu is too long. Wait a minute and '
+            'try again, or use a photo of a smaller part.',
+      'login_needed' ||
+      'admins_only' => 'This needs an admin account. Please log in again.',
+      _ => 'Something went wrong. Please try again.',
+    };
+  }
+  if (error is StorageException) {
+    return 'Could not upload this photo. Please try another one.';
+  }
+  if (error is TimeoutException) {
+    return 'This took too long. Check your internet and try again.';
+  }
+  return 'You need internet for this. Check your connection and try again.';
 }
 
 /// Turns a save error into a message people can understand.

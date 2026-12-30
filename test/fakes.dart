@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
-import 'package:image_picker/image_picker.dart' show ImageSource;
+import 'package:image_picker/image_picker.dart' show ImageSource, XFile;
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/internet.dart';
 import 'package:smartbite/core/utils/open_link.dart';
@@ -16,6 +16,7 @@ import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/deal.dart';
+import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/models/restaurant_link.dart';
@@ -196,6 +197,20 @@ class FakeAdminRepository implements AdminRepository {
   Future<void> deleteDish(String restaurantId, AdminDish dish) async =>
       _record('delete dish ${dish.name}');
 
+  /// What the AI finds on a menu photo.
+  Future<MenuDraft> Function() onScan = () async =>
+      const MenuDraft(id: 'draft', dishes: []);
+
+  @override
+  Future<MenuDraft> scanMenu(
+    String restaurantId,
+    PhotoFile photo,
+    String text,
+  ) {
+    calls.add('scan $restaurantId ${photo.contentType} $text');
+    return onScan();
+  }
+
   /// What the deals page shows.
   List<Deal> deals = [];
   Deal? savedDeal;
@@ -312,7 +327,7 @@ Widget testApp({
   Future<bool> Function(Uri link)? openLink,
   bool hasInternet = true, // only checked before opening a link
   Future<Uint8List?> Function()? pickPhoto,
-  Future<String?> Function(ImageSource source)? pickMenuPhoto,
+  Future<XFile?> Function(ImageSource source)? pickMenuPhoto,
   Future<String> Function(String path)? readMenuText,
   FakePhotoCache? photos,
 }) => ProviderScope(

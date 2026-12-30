@@ -13,7 +13,7 @@ import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/features/admin/form_checks.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show PostgrestException, SupabaseClient;
+    show FunctionException, PostgrestException, SupabaseClient;
 
 const details = RestaurantDetails(
   name: 'Test Cafe',
@@ -42,6 +42,8 @@ void main() {
     var rowExists = true;
     var storageWorks = true;
     var dishRows = 1;
+    var scanWorks = true;
+    String? scanKey;
 
     setUp(() async {
       requests = [];
@@ -49,6 +51,7 @@ void main() {
       rowExists = true;
       storageWorks = true;
       dishRows = 1;
+      scanWorks = true;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
         final path = request.uri.path;
@@ -62,7 +65,36 @@ void main() {
 
         final response = request.response
           ..headers.contentType = ContentType.json;
-        if (path.startsWith('/rest/') && !rowExists) {
+        if (path == '/functions/v1/scan-menu') {
+          scanKey = request.headers.value('apikey');
+          response.statusCode = scanWorks ? 200 : 422;
+          response.write(
+            jsonEncode(
+              scanWorks
+                  ? {
+                      'id': 'd1',
+                      'ai': 'groq',
+                      'dishes': [
+                        {
+                          'section': 'BBQ',
+                          'name': 'Karahi',
+                          'description': '',
+                          'portion': 'half',
+                          'price': 1250,
+                        },
+                        {
+                          'section': '',
+                          'name': 'Naan',
+                          'description': '',
+                          'portion': '',
+                          'price': null,
+                        },
+                      ],
+                    }
+                  : {'error': 'no_dishes'},
+            ),
+          );
+        } else if (path.startsWith('/rest/') && !rowExists) {
           response.statusCode = 406;
           response.write(
             jsonEncode({'code': 'PGRST116', 'message': 'no rows'}),
@@ -124,6 +156,43 @@ void main() {
         });
       },
     );
+
+    test('A menu photo goes to the private bucket, then to the AI', () async {
+      final draft = await repository.scanMenu(
+        'r1',
+        PhotoFile.fromBytes(jpeg)!,
+        'x' * 25000,
+      );
+      expect(
+        requests[0],
+        startsWith('POST /storage/v1/object/menu-scans/r1/menu-'),
+      );
+      expect(requests[1], 'POST /functions/v1/scan-menu');
+      expect(requests, hasLength(2)); // the photo stays, the draft needs it
+      expect(scanKey, 'test-key');
+      final body = bodies.single as Map;
+      expect(body['restaurant_id'], 'r1');
+      expect(requests[0], endsWith(body['image_path'] as String));
+      expect(body['raw_text'], hasLength(20000)); // the function's limit
+      expect(draft.dishes.first.portion, Portion.half);
+      expect(draft.dishes.last.portion, isNull);
+      expect(draft.dishes.last.price, isNull);
+    });
+
+    test('Without a draft, the menu photo is deleted again', () async {
+      scanWorks = false;
+      await expectLater(
+        repository.scanMenu('r1', PhotoFile.fromBytes(jpeg)!, 'text'),
+        throwsA(
+          isA<FunctionException>().having(
+            scanErrorMessage,
+            'message',
+            contains('No dishes found'),
+          ),
+        ),
+      );
+      expect(requests.last, startsWith('DELETE /storage/v1/object/menu-scans'));
+    });
 
     test('Every change is only for one row', () async {
       await repository.saveDetails('r1', details);

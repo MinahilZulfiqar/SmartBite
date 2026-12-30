@@ -202,7 +202,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Like "new", this must come before ":dishId"
           GoRoute(
             path: AppRoutes.adminScanMenu(':id'),
-            builder: (context, state) => const ScanMenuScreen(),
+            builder: (context, state) =>
+                ScanMenuScreen(restaurantId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: AppRoutes.adminDish(':id', ':dishId'),
