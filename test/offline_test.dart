@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/core/widgets/restaurant_photo.dart';
 import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
@@ -170,12 +171,15 @@ void main() {
     Future<void> open(
       WidgetTester tester,
       FakeRestaurantRepository repository,
-      SavedData saved,
-    ) async {
+      SavedData saved, {
+      FakePhotoCache? photos,
+    }) async {
       tester.view.physicalSize = const Size(400, 2000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(testApp(restaurants: repository, saved: saved));
+      await tester.pumpWidget(
+        testApp(restaurants: repository, saved: saved, photos: photos),
+      );
       await tester.pump();
       await tester.pump();
     }
@@ -245,6 +249,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('New'), findsOneWidget);
       expect(banner, findsNothing);
+    });
+
+    testWidgets('shows seen photos, and our icon for the others', (
+      tester,
+    ) async {
+      Restaurant withPhoto(String id) => Restaurant(
+        id: id,
+        name: 'Place $id',
+        category: Category.desi,
+        area: 'Gulberg',
+        coverImageUrl: 'https://a.pk/$id.png',
+      );
+      // The smallest PNG picture there is
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9Q'
+        'DwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      );
+      final list = [withPhoto('1'), withPhoto('2')];
+      final repository = FakeRestaurantRepository(
+        () async => throw Exception('no internet'),
+      );
+      final photos = FakePhotoCache({'https://a.pk/1.png': png});
+      final realPhotos = find.byWidgetPredicate(
+        (widget) => widget is RawImage && widget.image != null,
+      );
+      final inPhotoArea = find.descendant(
+        of: find.byType(RestaurantPhoto),
+        matching: realPhotos,
+      );
+
+      // Reading a picture takes real time, which tests normally skip
+      Future<void> waitForPhotos() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pumpAndSettle();
+        }
+      }
+
+      await open(tester, repository, (
+        restaurants: list,
+        savedAt: yesterday,
+      ), photos: photos);
+      await waitForPhotos();
+      expect(find.byType(RestaurantPhoto), findsNWidgets(2));
+      expect(inPhotoArea, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RestaurantPhoto),
+          matching: find.byType(Icon),
+        ),
+        findsOneWidget,
+      );
+
+      // Back online: the missing photo is tried again
+      photos.photos = {...photos.photos, 'https://a.pk/2.png': png};
+      repository.load = () async => list;
+      await tester.fling(
+        find.text('What are you craving?'),
+        const Offset(0, 600),
+        1000,
+      );
+      await waitForPhotos();
+      expect(inPhotoArea, findsNWidgets(2));
     });
 
     testWidgets('loads again when people come back to the app', (tester) async {

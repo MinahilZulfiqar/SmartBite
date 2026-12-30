@@ -20,6 +20,7 @@ Flutter mobile app that helps people in Lahore decide where to eat. It puts rest
 | Database | Supabase PostgreSQL with PostGIS |
 | Security | Row Level Security |
 | Offline data | One JSON file on the phone, with path_provider |
+| Offline photos | cached_network_image, with a limit |
 | OCR | google_mlkit_text_recognition (Android and iOS only) |
 | Main AI | Gemini Flash, `gemini-3.5-flash-lite` |
 | Backup AI | Groq, `openai/gpt-oss-20b` |
@@ -112,6 +113,7 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 - Needs internet: chatbot, map, links, login, reviews.
 - When the last load failed, show a small banner: "You're offline. Prices last updated 2 days ago." Hide it after a successful load. Always hide expired deals.
 - Load again when people come back to the app.
+- Photos that people have seen also show offline (`lib/core/widgets/saved_photo.dart`). About 100 are kept, the last used ones. The others show our placeholder. Use `SavedPhoto` for every photo, not `Image.network`.
 - The chatbot, login, order and booking links, and admin say clearly that they need internet. Links check the connection first (`lib/core/utils/internet.dart`), because the browser also opens without internet.
 
 **Maps**

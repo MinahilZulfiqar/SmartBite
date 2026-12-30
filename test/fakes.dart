@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart' show Fake;
 import 'package:material_ui/material_ui.dart';
 import 'package:smartbite/core/utils/internet.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
+import 'package:smartbite/core/widgets/saved_photo.dart';
 import 'package:smartbite/data/models/admin_deal.dart';
 import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
@@ -47,6 +50,28 @@ class FakeSavedRestaurants extends SavedRestaurants {
   Future<void> save(List<Map<String, dynamic>> rows, DateTime savedAt) async {}
 }
 // OFFLINE end
+
+/// The photos that people have seen before, as address and file content. All
+/// other photos fail, like on a phone without internet.
+class FakePhotoCache extends Fake implements BaseCacheManager {
+  FakePhotoCache([this.photos = const {}]);
+
+  Map<String, Uint8List> photos;
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool? withProgress,
+  }) async* {
+    final photo = photos[url];
+    if (photo == null) throw Exception('no internet');
+    final file = await MemoryCacheSystem().createFile('photo');
+    await file.writeAsBytes(photo);
+    yield FileInfo(file, FileSource.Cache, DateTime(2100), url);
+  }
+}
 
 class FakeChatRepository implements ChatRepository {
   /// What the AI understands from a message, and what it replies.
@@ -285,6 +310,7 @@ Widget testApp({
   Future<bool> Function(Uri link)? openLink,
   bool hasInternet = true, // only checked before opening a link
   Future<Uint8List?> Function()? pickPhoto,
+  FakePhotoCache? photos,
 }) => ProviderScope(
   overrides: [
     restaurantRepositoryProvider.overrideWithValue(
@@ -300,6 +326,7 @@ Widget testApp({
       admin ?? FakeAdminRepository(() async => []),
     ),
     chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
+    photoCacheProvider.overrideWithValue(photos ?? FakePhotoCache()),
     pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
     hasInternetProvider.overrideWithValue(() async => hasInternet),
     // Tests never open a real browser or dialler

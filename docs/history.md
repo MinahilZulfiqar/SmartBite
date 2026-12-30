@@ -172,6 +172,6 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 - A small banner says "You're offline. Prices last updated 2 days ago." when the last load failed (`offline_banner.dart`).
 - The app loads again when people come back to it (`reload_on_reopen.dart`).
 - The chatbot, login, links and admin now say that they need internet. Fixed: without internet the chatbot said "busy".
-- Photos are not saved, so the category icon shows instead. Chrome saves nothing.
+- Photos that people have seen are kept with `cached_network_image` (`saved_photo.dart`), about 100. The others show the category icon, and are tried again when the internet is back. Chrome saves nothing.
 - Everything is in `lib/offline/`, and lines in other files are marked with `OFFLINE`. The steps to remove it are at the top of `saved_restaurants.dart`.
 - Tests are in `test/offline_test.dart`.

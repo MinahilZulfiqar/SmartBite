@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/saved_photo.dart';
 
 /// A small square photo beside a dish. Tap it to see the whole photo. Only use
 /// it for dishes with a photo, so other dishes never get an empty box.
@@ -14,7 +15,7 @@ class DishPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // While it loads, or without internet
+    // While it loads, or offline when people have not seen it before
     const placeholder = ColoredBox(
       color: AppColors.primaryLight,
       child: Center(child: Icon(Icons.restaurant, color: AppColors.primary)),
@@ -34,18 +35,16 @@ class DishPhoto extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.small),
           child: SizedBox.square(
             dimension: _size,
-            child: Image.network(
-              url,
+            // No label here, because the one above is enough
+            child: SavedPhoto(
+              url: url,
               fit: BoxFit.cover,
               // Uploaded photos are up to 1600 pixels wide. A smaller copy in
               // memory keeps long menus fast. Twice the size, because a wide
               // photo loses its sides in the square.
               cacheWidth: (_size * 2 * MediaQuery.devicePixelRatioOf(context))
                   .round(),
-              excludeFromSemantics: true, // the label above is enough
-              loadingBuilder: (context, image, progress) =>
-                  progress == null ? image : placeholder,
-              errorBuilder: (context, error, stackTrace) => placeholder,
+              placeholder: placeholder,
             ),
           ),
         ),
@@ -94,19 +93,17 @@ class _BigPhoto extends StatelessWidget {
           // Flexible makes a tall photo smaller instead of overflowing
           Flexible(
             child: InteractiveViewer(
-              child: Image.network(
-                url,
+              child: SavedPhoto(
+                url: url,
                 fit: BoxFit.contain,
-                semanticLabel: 'Photo of $name',
-                loadingBuilder: (context, image, progress) => progress == null
-                    ? image
-                    : const Padding(
-                        padding: EdgeInsets.all(AppSpacing.xl),
-                        child: CircularProgressIndicator(
-                          semanticsLabel: 'Loading photo',
-                        ),
-                      ),
-                errorBuilder: (context, error, stackTrace) => Padding(
+                label: 'Photo of $name',
+                placeholder: const Padding(
+                  padding: EdgeInsets.all(AppSpacing.xl),
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Loading photo',
+                  ),
+                ),
+                errorWidget: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Text(
                     'Could not load the photo. Check your internet connection.',
