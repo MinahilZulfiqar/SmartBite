@@ -31,9 +31,11 @@ import 'package:smartbite/data/models/restaurant_link.dart';
 import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/auth_repository.dart';
 import 'package:smartbite/data/repositories/chat_repository.dart';
+import 'package:smartbite/data/repositories/favourites_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:smartbite/features/map/map_provider.dart'; // MAP PAGE
 import 'package:smartbite/main.dart';
+import 'package:smartbite/offline/saved_favourites.dart'; // OFFLINE
 import 'package:smartbite/offline/saved_restaurants.dart'; // OFFLINE
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
@@ -60,6 +62,22 @@ class FakeSavedRestaurants extends SavedRestaurants {
 
   @override
   Future<void> save(List<Map<String, dynamic>> rows, DateTime savedAt) async {}
+}
+
+/// Stands in for the favourites file. [data] is null when there is no file.
+class FakeSavedFavourites extends SavedFavourites {
+  ({String userId, Set<String> ids})? data;
+
+  @override
+  Future<Set<String>?> read(String userId) async =>
+      data?.userId == userId ? data!.ids : null;
+
+  @override
+  Future<void> save(String userId, Set<String> ids) async =>
+      data = (userId: userId, ids: ids);
+
+  @override
+  Future<void> clear() async => data = null;
 }
 // OFFLINE end
 
@@ -122,6 +140,40 @@ class FakeChatRepository implements ChatRepository {
   Future<String> writeReply(String message, Map<String, dynamic> facts) {
     this.facts.add(facts);
     return onReply();
+  }
+}
+
+/// Stands in for the favorites table.
+class FakeFavouritesRepository implements FavouritesRepository {
+  FakeFavouritesRepository([this.ids = const {}]);
+
+  Set<String> ids;
+
+  /// Let a test decide when, and if, loading and saving are finished.
+  Future<void> Function() onLoad = () async {};
+  Future<void> Function() onSave = () async {};
+
+  final calls = <String>[];
+
+  @override
+  Future<Set<String>> getIds(String userId) async {
+    final loaded = ids; // like a slow answer: without later changes
+    await onLoad();
+    return loaded;
+  }
+
+  @override
+  Future<void> add(String userId, String restaurantId) async {
+    calls.add('add $restaurantId');
+    await onSave();
+    ids = {restaurantId, ...ids};
+  }
+
+  @override
+  Future<void> remove(String userId, String restaurantId) async {
+    calls.add('remove $restaurantId');
+    await onSave();
+    ids = {...ids}..remove(restaurantId);
   }
 }
 
@@ -384,6 +436,8 @@ Widget testApp({
   FakeAdminRepository? admin,
   FakeChatRepository? chat,
   SavedData? saved, // OFFLINE
+  FakeSavedFavourites? savedFavourites, // OFFLINE
+  FakeFavouritesRepository? favourites,
   Future<bool> Function(Uri link)? openLink,
   bool hasInternet = true, // for links and the map
   bool Function()? checkInternet, // when it changes during the test
@@ -399,9 +453,15 @@ Widget testApp({
     ),
     // OFFLINE start
     savedRestaurantsProvider.overrideWithValue(FakeSavedRestaurants(saved)),
+    savedFavouritesProvider.overrideWithValue(
+      savedFavourites ?? FakeSavedFavourites(),
+    ),
     // OFFLINE end
     authRepositoryProvider.overrideWithValue(
       auth ?? FakeAuthRepository(loggedIn: true),
+    ),
+    favouritesRepositoryProvider.overrideWithValue(
+      favourites ?? FakeFavouritesRepository(),
     ),
     adminRepositoryProvider.overrideWithValue(
       admin ?? FakeAdminRepository(() async => []),

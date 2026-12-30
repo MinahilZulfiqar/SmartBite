@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/utils/open_link.dart';
+import '../../../core/utils/open_outside.dart';
 import '../../../data/models/map_point.dart';
 
 /// Shows the restaurant in the map app of the phone, which can give directions.
@@ -18,20 +18,13 @@ class DirectionsButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Future<void> open() async {
-      // Taken before waiting, because the page may be closed afterwards
-      final messenger = ScaffoldMessenger.of(context);
-      final opened = await ref.read(openLinkProvider)(_link);
-      if (opened) return;
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Could not open a map app.')),
-        );
-    }
-
     return OutlinedButton.icon(
-      onPressed: open,
+      onPressed: () => openOutside(
+        context,
+        ref,
+        _link,
+        errorMessage: 'Could not open a map app.',
+      ),
       icon: const Icon(Icons.directions_outlined, size: 20),
       label: const Text('Directions'),
     );

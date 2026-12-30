@@ -244,7 +244,7 @@ String deleteWarning(AdminRestaurantPage restaurant) {
     if (restaurant.links.isNotEmpty)
       _count(restaurant.links.length, 'link', 'links'),
     if (restaurant.coverImageUrl != null) 'its photo',
-    'all its reviews, and it leaves people\'s favourites',
+    'its place in people\'s favourites',
   ];
   return 'This deletes the restaurant and:\n'
       '${lost.map((item) => '• $item').join('\n')}\n\n'

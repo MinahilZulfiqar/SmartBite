@@ -1,6 +1,6 @@
 # SmartBite
 
-Flutter mobile app that helps people in Lahore decide where to eat. It puts restaurant menus, prices, deals, locations, reviews, and ordering and booking links in one place. Final Year Project, BSIT, University of the Punjab.
+Flutter mobile app that helps people in Lahore decide where to eat. It puts restaurant menus, prices, deals, locations, and ordering and booking links in one place. Final Year Project, BSIT, University of the Punjab.
 
 ## Working with me
 
@@ -35,7 +35,7 @@ Check current docs for package versions and AI model names instead of relying on
 ## Users
 
 - **Guest:** browse, search, filter, compare, budget suggestions, chatbot.
-- **Registered user:** guest features plus favourites, preferences and reviews.
+- **Registered user:** guest features plus favourites and preferences.
 - **Admin:** manages everything from admin screens inside this app. There is no restaurant owner role.
 
 ## Features
@@ -43,7 +43,7 @@ Check current docs for package versions and AI model names instead of relying on
 ### Must have
 1. Login, sign up, logout, password reset, guest mode
 2. Browse by category: Desi, Fast Food, Continental, Coffee Shops
-3. Search and filter by cuisine, area, price, rating, active deals and open now
+3. Search and filter by cuisine, area, price, active deals and open now
 4. Restaurant page: details, hours, phone, deals, full menu, price status
 5. Order Online and Book a Table links that open outside the app
 6. Admin: add, edit, delete and publish restaurants, menus, deals and links
@@ -55,7 +55,7 @@ Check current docs for package versions and AI model names instead of relying on
 ### After that, in simple versions
 11. OCR menu scanning with admin review
 12. Map and "near me"
-13. Reviews and ratings
+13. "See reviews on Google" link (instead of our own reviews)
 14. Favourites and preferences
 
 ### Only if there is time
@@ -64,7 +64,7 @@ Check current docs for package versions and AI model names instead of relying on
 17. Roman Urdu in the chatbot
 
 ### Out of scope
-In-app ordering, payments, delivery tracking, table booking inside the app, restaurant owner accounts, custom AI models, web dashboard.
+Our own reviews and ratings, in-app ordering, payments, delivery tracking, table booking inside the app, restaurant owner accounts, custom AI models, web dashboard.
 
 ## Rules that matter
 
@@ -110,8 +110,9 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 - Everything for this feature is in `lib/offline/`. Lines in other files that use it are marked with `OFFLINE`, so it is easy to remove. The steps are at the top of `saved_restaurants.dart`.
 - When the app opens, it shows the saved data at once, then loads new data and updates the screens. If loading fails, the saved data stays. A damaged file is ignored.
 - Chrome has no offline saving. The app works there as before.
-- Works offline: search, filters, menus, compare, budget.
-- Needs internet: chatbot, map, links, login, reviews.
+- Works offline: search, filters, menus, compare, budget, and seeing favourites.
+- The ids of the favourites are in their own small file (`lib/offline/saved_favourites.dart`), with the user id. A logout deletes it. Changing a favourite needs internet.
+- Needs internet: chatbot, map, links, login, changing favourites.
 - When the last load failed, show a small banner: "You're offline. Prices last updated 2 days ago." Hide it after a successful load. Always hide expired deals.
 - Load again when people come back to the app.
 - Photos that people have seen also show offline (`lib/core/widgets/saved_photo.dart`). About 100 are kept, the last used ones. The others show our placeholder. Use `SavedPhoto` for every photo, not `Image.network`.
@@ -127,7 +128,8 @@ Tables: `profiles`, `restaurants`, `restaurant_links`, `menus`, `menu_items`, `d
 - `profiles.id` references `auth.users`. Do not store passwords or a second copy of the email.
 - Restaurants have a status: `draft` or `published`. Guests and users only see published ones.
 - Availability status saves its last-updated time automatically.
-- One review and one favourite per user per restaurant. Ratings are 1 to 5.
+- One favourite per user per restaurant.
+- The `reviews` table exists but the app does not use it, because we do not build our own reviews.
 - Deals need an end date on or after the start date.
 - Deals have a type: `restaurant` (normal), `sb_special` or `bank_card`. Bank card deals must have a bank name.
 - SB Special deals are discount codes that we ask restaurants for. People enter the code on the restaurant's website when they order. Every SB Special deal must have a `promo_code`, and everyone can see it, also guests.
@@ -172,14 +174,18 @@ Apply each one when we build that screen, not before.
   - The banner shows our logo instead of a food photo, and has no small label or extra line.
   - New "Deals and discounts" section. "View all" opens a deals screen with the filters All, SB Special and Bank card discounts. It is hidden when no deal is active.
   - "Popular restaurants" instead of "Popular near you", because we use the phone's location only after a tap on "Near me" in Explore. Cards also show the lowest menu price and a deal badge.
-  - No ratings until a restaurant has reviews, and no heart until we build favourites.
+  - No ratings, because we have no reviews of our own. A heart on each restaurant card.
 - Explore (built):
   - The filter button is next to the search field, with the number of active choices. It opens a bottom sheet for price, cuisine and area.
-  - Chips: All, Open now, With deals and the four categories. No rating chip until we build reviews.
+  - Chips: All, Open now, With deals and the four categories. No rating chip, because we have no ratings.
   - Cards show "Open now" or "Closed now" and the typical dish price. The strip says "View menu" instead of "View verified menu", because not every price is verified.
   - A search shows places that match by name, area or cuisine first, then places with the most matching dishes. Cards show at most two matching dishes, such as "Chicken Karahi, Chicken Handi +3 more", so people see why a place was found.
   - A "Map" button at the top opens the map page. No "Sort: Recommended", because we have nothing real to sort by yet.
 
+- Favourites (built):
+  - The heart changes at once. If saving fails, it changes back with a message.
+  - The Favourites page opens from Profile and uses the Explore cards, the newest first.
+  - Guests are asked to log in. The login opens on top, so they come back to the same page.
 - Near me (built, it has no mockup):
   - A chip on Explore puts the nearest places first and shows "About 2.3 km away" on the cards, in a straight line. Places without a location come last.
   - The app asks for the location only after a tap. It is never saved or sent anywhere, and is forgotten when the app closes.
@@ -190,7 +196,8 @@ Apply each one when we build that screen, not before.
   - "Directions" is in the info card of the restaurant page, and opens the phone's map app. No location: no button.
 - Restaurant page (built):
   - "Order Online" and "Book a Table" are light purple buttons under the name, so "View full menu" stays the main button.
-  - No rating, heart or share button. We have no reviews or favourites yet, and sharing is not a planned feature.
+  - A heart on the photo. No rating or share button.
+  - A small "See reviews on Google" button under the area. It opens a Google Maps search with the name, area and Lahore, outside the app. Never store or show Google ratings. Hidden for sample restaurants.
   - Hours, address, phone and reported availability are together in one card with labels.
   - "From the menu" instead of "Popular dishes", because we cannot measure popular. It shows one dish from each menu section, at most five.
   - Dishes are a list instead of photo cards, because a list is easier to scan. A dish with a photo shows it small beside the name, and a tap opens the whole photo. Dishes without a photo have no empty box. There is one small price status label under the "From the menu" heading, next to the prices, instead of a big box, and no label on each dish: "Prices verified • Updated 2 days ago" (light purple) only when every price is verified, "Prices unverified" (light red) when every price is unverified, and "Verification due" (light orange) for everything in between.
@@ -199,7 +206,7 @@ Apply each one when we build that screen, not before.
 - Compare (built):
   - The same light top as Explore instead of the purple block, so the main pages look like one app.
   - Two restaurants, not more, because three columns make the text too small.
-  - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (no reviews yet) and no distance (it is on the Explore cards, when "Near me" is on).
+  - Only facts: typical dish price, price range, price status, active deals, opening status and area. No rating (we have none) and no distance (it is on the Explore cards, when "Near me" is on).
   - "Lowest price" on the lower typical dish price, instead of "Best value" and "Affordability", because those are opinions. No label when both prices are the same.
   - A note says that prices are not an exact match when the categories are different.
   - Labels are above the values, and each restaurant has its own "View" button.
@@ -247,7 +254,7 @@ Apply each one when we build that screen, not before.
 lib/
   core/          theme, router, constants, shared widgets
   data/          models, repositories
-  features/      auth, home, explore, map, restaurant, compare,
+  features/      auth, home, explore, map, favourites, restaurant, compare,
                  budget, chatbot, profile, admin
   offline/       saved restaurants and the offline banner
 supabase/
@@ -273,7 +280,7 @@ Demo data: 5 restaurants with about 15 dishes each. Clearly label sample data, a
 
 If a day overruns, move the chatbot to week 2. Do not skip day 7.
 
-After the demo: offline, OCR, map, reviews, favourites, more restaurants, then proper testing.
+After the demo: offline, OCR, map, favourites, more restaurants, then proper testing.
 
 ## Git
 

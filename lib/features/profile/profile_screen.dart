@@ -10,7 +10,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../auth/log_out.dart';
 
 /// Shows the account, or a Log in button for guests.
-/// Favourites and preferences are added later.
+/// Preferences are added later.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -24,7 +24,7 @@ class ProfileScreen extends ConsumerWidget {
           ? EmptyState(
               icon: Icons.person_outline,
               title: 'You are browsing as a guest',
-              message: 'Log in to save favourites and write reviews.',
+              message: 'Log in to save your favourite restaurants.',
               action: FilledButton(
                 onPressed: () => context.go(AppRoutes.login),
                 child: const Text('Log in'),
@@ -89,6 +89,19 @@ class _Account extends ConsumerWidget {
           },
         ),
         const SizedBox(height: AppSpacing.lg),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(
+              Icons.favorite_border,
+              color: AppColors.primary,
+            ),
+            title: Text('Favourites', style: text.titleMedium),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.favourites),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         if (isAdmin) ...[
           Card(
             clipBehavior: Clip.antiAlias,

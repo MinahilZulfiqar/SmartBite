@@ -2,8 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/internet.dart';
-import '../../../core/utils/open_link.dart';
+import '../../../core/utils/open_outside.dart';
 import '../../../data/models/restaurant.dart';
 
 /// "Order Online" and "Book a Table". Both open outside the app. A restaurant
@@ -23,22 +22,13 @@ class LinkButtons extends ConsumerWidget {
       String link,
       String errorMessage, {
       String? offlineMessage,
-    }) async {
-      // Taken before waiting, because the page may be closed afterwards
-      final messenger = ScaffoldMessenger.of(context);
-      void showError(String message) => messenger
-        ..hideCurrentSnackBar() // so many taps do not make a queue
-        ..showSnackBar(SnackBar(content: Text(message)));
-
-      final openLink = ref.read(openLinkProvider);
-      // A phone call needs no internet, so it has no offline message
-      if (offlineMessage != null && !await ref.read(hasInternetProvider)()) {
-        return showError(offlineMessage);
-      }
-      final uri = Uri.tryParse(link);
-      final opened = uri != null && await openLink(uri);
-      if (!opened) showError(errorMessage);
-    }
+    }) => openOutside(
+      context,
+      ref,
+      Uri.tryParse(link),
+      errorMessage: errorMessage,
+      offlineMessage: offlineMessage,
+    );
 
     final buttons = [
       if (order != null)

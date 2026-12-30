@@ -43,7 +43,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final logInButton = TextButton(
-      onPressed: () => context.go(AppRoutes.login),
+      // Sign up opens on top of the login page, so go back to that one
+      onPressed: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.login),
       child: const Text('Log in'),
     );
 

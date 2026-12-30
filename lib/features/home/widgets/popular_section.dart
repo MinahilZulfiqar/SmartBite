@@ -6,14 +6,15 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formats.dart';
 import '../../../core/widgets/deal_badge.dart';
+import '../../../core/widgets/favourite_button.dart';
 import '../../../core/widgets/restaurant_photo.dart';
 import '../../../core/widgets/section_title.dart';
 import '../../../core/widgets/swipe_row.dart';
 import '../../../data/models/restaurant.dart';
 import '../../explore/explore_provider.dart';
 
-/// Restaurant cards. We cannot measure "popular" yet, so for now these are the
-/// first ones by name. Sort them by rating when we build reviews.
+/// Restaurant cards. We cannot measure "popular", so these are the first ones
+/// by name.
 class PopularSection extends ConsumerWidget {
   const PopularSection({super.key, required this.restaurants});
 
@@ -68,6 +69,11 @@ class _PopularCard extends StatelessWidget {
                   category: restaurant.category,
                   url: restaurant.coverImageUrl,
                   height: 120,
+                ),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: FavouriteButton(restaurant: restaurant),
                 ),
                 if (deals.isNotEmpty)
                   Positioned(

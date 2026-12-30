@@ -25,6 +25,7 @@ import '../../features/chatbot/chatbot_screen.dart';
 import '../../features/compare/compare_screen.dart';
 import '../../features/deals/deals_screen.dart';
 import '../../features/explore/explore_screen.dart';
+import '../../features/favourites/favourites_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart'; // MAP PAGE
 import '../../features/profile/profile_screen.dart';
@@ -42,6 +43,7 @@ class AppRoutes {
   static const profile = '/profile';
   static const deals = '/deals';
   static const budget = '/budget';
+  static const favourites = '/favourites';
   static const map = '/map'; // MAP PAGE
   static const login = '/login';
   static const signUp = '/sign-up';
@@ -69,6 +71,13 @@ class AppRoutes {
   static String menu(String id) => '/restaurant/$id/menu';
 }
 
+/// Pages that make no sense for someone who is logged in.
+const _guestPages = [
+  AppRoutes.login,
+  AppRoutes.signUp,
+  AppRoutes.forgotPassword,
+];
+
 /// The router is a Riverpod provider so it can use the login state to send
 /// people to the right page.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -79,14 +88,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: auth.userId == null ? AppRoutes.login : AppRoutes.home,
     // Runs before every page opens. Returning null means "carry on".
     redirect: (context, state) {
-      const guestPages = [
-        AppRoutes.login,
-        AppRoutes.signUp,
-        AppRoutes.forgotPassword,
-      ];
       final isLoggedIn = auth.userId != null;
       final page = state.matchedLocation;
-      if (isLoggedIn && guestPages.contains(page)) return AppRoutes.home;
+      if (isLoggedIn && _guestPages.contains(page)) return AppRoutes.home;
       if (!isLoggedIn && page == AppRoutes.newPassword) return AppRoutes.login;
       // Here we only check the login. AdminGate checks the role.
       if (isLoggedIn && page == AppRoutes.adminLogin) return AppRoutes.admin;
@@ -132,6 +136,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.budget,
         builder: (context, state) =>
             const WithOfflineBanner(child: BudgetScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.favourites,
+        builder: (context, state) =>
+            const WithOfflineBanner(child: FavouritesScreen()),
       ),
       // MAP PAGE start
       GoRoute(
@@ -284,14 +293,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 
-  final events = auth.events.listen(
-    (event) => event == AuthChangeEvent.passwordRecovery
-        // Someone opened the reset link from their email.
-        ? router.go(AppRoutes.newPassword)
-        // Runs the redirect above again, for example after a login.
-        : router.refresh(),
-    onError: (Object error) {}, // SmartBiteApp shows a message for these
-  );
+  final events = auth.events.listen((event) {
+    if (event == AuthChangeEvent.passwordRecovery) {
+      // Someone opened the reset link from their email.
+      router.go(AppRoutes.newPassword);
+      return;
+    }
+    // A guest who tapped a heart has the login pages on top of the restaurant.
+    // After the login we close them, so the person is back at the same place.
+    while (auth.userId != null &&
+        router.canPop() &&
+        _guestPages.contains(router.state.matchedLocation)) {
+      router.pop();
+    }
+    // Runs the redirect above again, for example after a login.
+    router.refresh();
+  }, onError: (Object error) {}); // SmartBiteApp shows a message for these
 
   ref.onDispose(() {
     events.cancel();

@@ -311,7 +311,7 @@ void main() {
     final admin = repository();
     await openAt(tester, admin, '/admin/restaurants/dera');
     await tapText(tester, 'Delete restaurant');
-    for (final part in ['15 dishes', '1 deal', '1 link', 'reviews', 'undo']) {
+    for (final part in ['15 dishes', '1 deal', '1 link', 'favourites', 'undo']) {
       expect(find.textContaining(part), findsWidgets, reason: part);
     }
     await tapText(tester, 'Cancel');

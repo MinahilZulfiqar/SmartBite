@@ -6,6 +6,7 @@ import '../router/app_router.dart';
 import '../theme/app_theme.dart';
 import '../utils/formats.dart';
 import 'deal_badge.dart';
+import 'favourite_button.dart';
 import 'restaurant_photo.dart';
 
 /// Wide restaurant card for lists: photo on the left, details on the right.
@@ -67,6 +68,11 @@ class RestaurantCard extends StatelessWidget {
                 category: restaurant.category,
                 url: restaurant.coverImageUrl,
               ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              child: FavouriteButton(restaurant: restaurant),
             ),
             if (deals.isNotEmpty)
               Positioned(

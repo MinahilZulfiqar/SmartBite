@@ -27,7 +27,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  // After a login, the router notices it and opens Home by itself.
+  // After a login, the router notices it and opens Home by itself, or
+  // the page where the person tapped a heart.
   Future<void> _logIn() => ref
       .read(authRepositoryProvider)
       .logIn(email: _email.text.trim(), password: _password.text);
@@ -123,7 +124,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 OutlinedButton(
-                  onPressed: () => context.go(AppRoutes.home),
+                  // Back to the page with the heart, if people came from there
+                  onPressed: () => context.canPop()
+                      ? context.pop()
+                      : context.go(AppRoutes.home),
                   child: const Text('Continue as guest'),
                 ),
                 const SizedBox(height: AppSpacing.md),

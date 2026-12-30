@@ -9,6 +9,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/empty_state.dart';
 import 'data/repositories/auth_repository.dart';
+import 'offline/saved_favourites.dart'; // OFFLINE
 
 Future<void> main() async {
   // Needed because we do some work before the first screen shows.
@@ -56,6 +57,12 @@ class SmartBiteApp extends ConsumerWidget {
         );
       }
     });
+
+    // OFFLINE start: after a logout, no favourites stay on the phone
+    ref.listen(userIdProvider, (previous, userId) {
+      if (userId == null) ref.read(savedFavouritesProvider).clear();
+    });
+    // OFFLINE end
 
     return MaterialApp.router(
       scaffoldMessengerKey: _messengerKey,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/favourite_button.dart';
 import '../../../core/widgets/restaurant_photo.dart';
 import '../../../data/models/restaurant.dart';
 
@@ -25,6 +26,10 @@ class PhotoAppBar extends StatelessWidget {
           style: IconButton.styleFrom(backgroundColor: AppColors.surface),
         ),
       ),
+      actions: [
+        FavouriteButton(restaurant: restaurant),
+        const SizedBox(width: AppSpacing.sm),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,

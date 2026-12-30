@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/restaurant.dart';
+import 'google_reviews_button.dart';
 
-/// Name, cuisines and area.
+/// Name, cuisines, area and the link to Google reviews.
 class RestaurantTitle extends StatelessWidget {
   const RestaurantTitle({super.key, required this.restaurant});
 
@@ -34,6 +35,7 @@ class RestaurantTitle extends StatelessWidget {
             Expanded(child: Text(restaurant.area, style: text.bodyMedium)),
           ],
         ),
+        GoogleReviewsButton(restaurant: restaurant),
       ],
     );
   }
