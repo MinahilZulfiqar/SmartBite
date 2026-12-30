@@ -15,17 +15,16 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases and places closed for the night are fixed |
 
 - `flutter analyze` shows no issues and all 261 app tests and 20 function tests pass.
-- On GitHub: everything up to `785312f`. The restaurant names and the dish list in the chatbot are only on this computer.
+- All of this is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
-1. Deploy `supabase/functions/chat/index.ts` again. Until then, a follow-up such as "and under 1000?" forgets the restaurant of the question before.
-2. Finish the phone checks below.
-3. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
+1. Finish the phone checks below.
+2. Day 7: fix what the phone checks find, install the app on the phone, and practise the demo.
 
 ## Still to check on the phone
 
-- AI Assistant: a follow-up such as "and for 6 people?", and a question with the internet off.
+- AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.
 - Search "chicken" and "burger" in Explore, and scroll through the results.
@@ -35,7 +34,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Open problems
 
-- Chatbot, look at these again when there are more restaurants: "what about biryani?" or "500 each?" can forget the question before.
+- Chatbot, look at these again when there are more restaurants: "what about biryani?", "500 each?" or "what drinks do they have?" can forget the question before.
 - Chatbot: after about 15 quick requests in one minute both AIs refused, probably because of the free limits. One message needs two requests, so do not send many messages quickly in the demo.
 - Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
 - Grub Shack: no cuisines (the cuisine filter does not find it), no address and no phone. "Grub run" has 2 burgers and 2 drinks but serves 1. "Grub run" and "Grub box 2" have no price check date.
