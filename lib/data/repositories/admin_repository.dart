@@ -15,6 +15,7 @@ import '../models/admin_deal.dart';
 import '../models/admin_menu.dart';
 import '../models/admin_restaurant.dart';
 import '../models/deal.dart';
+import '../models/draft_plan.dart';
 import '../models/menu.dart';
 import '../models/menu_draft.dart';
 import '../models/restaurant_link.dart';
@@ -420,6 +421,45 @@ class AdminRepository {
       .select('id')
       .single()
       .timeout(_timeout);
+
+  /// Adds the chosen dishes of a draft to the menu and closes the draft.
+  ///
+  /// The rows keep the ids of the draft. So when the internet stops halfway,
+  /// trying again changes the same rows and never adds a dish twice.
+  Future<void> approveDraft(
+    String restaurantId,
+    String draftId,
+    DraftPlan plan,
+  ) async {
+    // Also saves the ids, for a draft that nobody has changed
+    await saveDraft(draftId, [for (final line in plan.lines) line.dish]);
+    final rows = plan.rows;
+    final newMenuId = rows.any((row) => row.menuId == null)
+        ? await _createMenu(restaurantId)
+        : null;
+    // One request, so either all dishes are saved or none
+    final saved = await _client
+        .from('menu_items')
+        .upsert([
+          for (final (:menuId, :item) in rows)
+            item.toJson(menuId: menuId ?? newMenuId!),
+        ])
+        .select('id')
+        .timeout(_timeout);
+    _expectRows(saved, rows.length);
+
+    await _client
+        .from('ocr_extractions')
+        .update({
+          'status': 'approved',
+          'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+          'reviewed_by': _client.auth.currentUser?.id,
+        })
+        .eq('id', draftId)
+        .select('id')
+        .single()
+        .timeout(_timeout);
+  }
 
   /// The bucket is private, so there is no link for this photo.
   Future<Uint8List> getDraftPhoto(String path) =>

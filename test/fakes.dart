@@ -17,6 +17,7 @@ import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/chat_search.dart';
 import 'package:smartbite/data/models/deal.dart';
+import 'package:smartbite/data/models/draft_plan.dart';
 import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:smartbite/data/models/profile.dart';
 import 'package:smartbite/data/models/restaurant.dart';
@@ -221,6 +222,22 @@ class FakeAdminRepository implements AdminRepository {
     _record('save draft $draftId');
     await onSaveDraft();
     savedDraft = dishes;
+  }
+
+  DraftPlan? approved;
+
+  @override
+  Future<void> approveDraft(
+    String restaurantId,
+    String draftId,
+    DraftPlan plan,
+  ) async {
+    _record('approve $restaurantId $draftId');
+    approved = plan;
+    drafts = [
+      for (final other in drafts)
+        if (other.id != draftId) other,
+    ];
   }
 
   @override

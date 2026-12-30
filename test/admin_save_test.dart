@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/core/utils/formats.dart';
+import 'package:smartbite/data/models/admin_menu.dart';
 import 'package:smartbite/data/models/admin_restaurant.dart';
 import 'package:smartbite/data/models/map_point.dart';
 import 'package:smartbite/data/models/deal.dart';
+import 'package:smartbite/data/models/draft_plan.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/menu_draft.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
@@ -181,6 +183,50 @@ void main() {
           },
         ],
       });
+    });
+
+    test(
+      'Approving saves all dishes together, then closes the draft',
+      () async {
+        dishRows = 2;
+        final plan = DraftPlan(const [
+          DraftDish(id: '1', name: 'Naan', price: 40, course: Course.side),
+          DraftDish(id: '2', name: 'Karahi', price: 900, course: Course.main),
+          DraftDish(id: '3', name: 'Tea', isIncluded: false),
+        ], const AdminMenu(restaurantName: 'Dera', category: Category.desi));
+        await repository.approveDraft('r1', 'd1', plan);
+        expect(requests[0], startsWith('PATCH /rest/v1/ocr_extractions'));
+        expect(
+          requests[1],
+          startsWith('POST /rest/v1/menus'),
+        ); // its first menu
+        expect(requests[2], startsWith('POST /rest/v1/menu_items'));
+        expect(requests[3], startsWith('PATCH /rest/v1/ocr_extractions'));
+        final rows = bodies[2] as List;
+        expect(rows.map((row) => (row as Map)['id']), ['1', '2']);
+        expect(rows.map((row) => (row as Map)['menu_id']), ['r1', 'r1']);
+        expect((bodies[3] as Map)['status'], 'approved');
+        expect((bodies[3] as Map)['reviewed_at'], isNotNull);
+      },
+    );
+
+    test('When the dishes are not saved, the draft stays open', () async {
+      dishRows = 0;
+      final plan = DraftPlan(
+        const [
+          DraftDish(id: '1', name: 'Naan', price: 40, course: Course.side),
+        ],
+        const AdminMenu(
+          restaurantName: 'Dera',
+          category: Category.desi,
+          menuIds: ['m1'],
+        ),
+      );
+      await expectLater(
+        repository.approveDraft('r1', 'd1', plan),
+        throwsA(isA<PostgrestException>()),
+      );
+      expect(requests, hasLength(2)); // it was never marked as approved
     });
 
     test('Deleting a draft also deletes its private photo', () async {

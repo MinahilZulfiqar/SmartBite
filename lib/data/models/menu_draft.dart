@@ -96,9 +96,6 @@ class DraftDish {
   final int serves;
   final bool isIncluded; // false = do not add it to the menu
 
-  /// True when nothing is missing any more.
-  bool get isReady => price != null && course != null;
-
   DraftDish withCourse(Course course) => _copy(course: course);
   DraftDish withIncluded(bool isIncluded) => _copy(isIncluded: isIncluded);
 

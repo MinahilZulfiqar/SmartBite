@@ -16,9 +16,9 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 - Offline browsing (planned for after the demo) is built, and Minahil tested it on the phone.
 - Menu scanning, step 1, is built: "Scan menu" on the admin menu page reads a photo on the phone and shows the text. Works on the phone.
-- Menu scanning, step 2, is deployed and tried with a real admin login (`supabase/tests/scan_menu_try.mjs`): all 8 dishes were right. Groq can send a broken "ñ" or long dash; then Gemini is asked, which takes about 13 seconds instead of 5. The function `scan-menu` turns the photo and text into a draft in `ocr_extractions`. Groq `qwen/qwen3.8-27b` (a preview model) first, then Gemini. All model names are in `supabase/functions/_shared/ai.ts`. "Find the dishes" in the app sends the photo and text to it. Then the draft page opens (`draft_screen.dart`): compare with the photo, correct dishes, choose courses, delete a draft. Next: add the chosen dishes to the menu, with a check for dishes that are already there.
+- Menu scanning, step 2, is deployed and tried with a real admin login (`supabase/tests/scan_menu_try.mjs`): all 8 dishes were right. Groq can send a broken "ñ" or long dash; then Gemini is asked, which takes about 13 seconds instead of 5. The function `scan-menu` turns the photo and text into a draft in `ocr_extractions`. Groq `qwen/qwen3.8-27b` (a preview model) first, then Gemini. All model names are in `supabase/functions/_shared/ai.ts`. "Find the dishes" in the app sends the photo and text to it. Then the draft page opens (`draft_screen.dart`): compare with the photo, correct dishes, choose courses, delete a draft. The button at the bottom adds the chosen dishes to the menu and closes the draft. `draft_plan.dart` compares with the menu first: the same dish is not added again, and another price only changes the price.
 - The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
-- `flutter analyze` shows no issues and all 305 app tests and 31 function tests pass.
+- `flutter analyze` shows no issues and all 315 app tests and 31 function tests pass.
 - Everything except menu scanning is on GitHub (not pushed yet), and the newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step
@@ -28,7 +28,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Still to check on the phone
 
-- Scan menu: "Find the dishes" with the internet off. Drafts: open, correct and delete one. Check a menu with two columns: the names and prices may come in a mixed order.
+- Scan menu: "Find the dishes" with the internet off. Drafts: add the dishes of one to the menu. Check a menu with two columns: the names and prices may come in a mixed order.
 - AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.

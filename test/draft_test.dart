@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/data/models/admin_menu.dart';
+import 'package:smartbite/data/models/draft_plan.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/menu_draft.dart';
+import 'package:smartbite/data/models/restaurant.dart' show Category;
 
 import 'fakes.dart';
 
@@ -73,6 +76,51 @@ Future<void> tapText(WidgetTester tester, String text) async {
 DraftDish saved(String name) =>
     admin.savedDraft!.singleWhere((dish) => dish.name == name);
 
+/// A menu with one row for each (name, section, portion, price).
+AdminMenu menuWith(List<(String, String?, Portion, int)> rows) => AdminMenu(
+  restaurantName: 'Lahori Dera',
+  category: Category.desi,
+  menuIds: const ['m1'],
+  dishes: [
+    for (final (name, section, portion, price) in rows)
+      AdminDish(
+        menuId: 'm1',
+        items: [
+          MenuItem(
+            id: 'old $name $section',
+            name: name,
+            section: section,
+            portion: portion,
+            price: price,
+            course: Course.main,
+            serves: 3,
+            description: 'Old text',
+            imageUrl: 'photo.jpg',
+            priceVerifiedAt: DateTime(2026, 12),
+            isAvailable: false,
+          ),
+        ],
+      ),
+  ],
+);
+
+DraftDish dish(
+  String id,
+  String name, {
+  String section = 'BBQ',
+  Portion portion = Portion.full,
+  int? price = 500,
+  Course? course = Course.side,
+}) => DraftDish(
+  id: id,
+  name: name,
+  section: section,
+  portion: portion,
+  price: price,
+  course: course,
+  description: 'New text',
+);
+
 void main() {
   setUp(() {
     admin = FakeAdminRepository(() async => [])..drafts = [scanned()];
@@ -92,6 +140,122 @@ void main() {
       final changed = dish.withCourse(Course.side).withIncluded(false);
       expect(DraftDish.fromJson(changed.toJson()).toJson(), changed.toJson());
     }
+  });
+
+  test('A new dish gets the spelling of the section on the menu', () {
+    final plan = DraftPlan([
+      dish('1', 'Kabab', section: 'bbq'),
+    ], menuWith([('Karahi', 'BBQ', Portion.full, 900)]));
+    final (:menuId, :item) = plan.rows.single;
+    expect((menuId, item.id, item.section), ('m1', '1', 'BBQ'));
+    expect((item.course, item.price), (Course.side, 500));
+    expect(item.priceVerifiedAt, isNull);
+    expect((plan.newDishes, plan.newPrices), (1, 0));
+  });
+
+  test('The same dish and price is not added again', () {
+    final plan = DraftPlan([
+      dish('1', 'KARAHI ', course: null),
+    ], menuWith([('Karahi', 'BBQ', Portion.full, 500)]));
+    expect(plan.lines.single.isDone, isTrue);
+    expect(plan.rows, isEmpty);
+    expect(plan.missing, 0); // it needs no course
+  });
+
+  test('Another price changes only the price and its check date', () {
+    final menu = menuWith([('Karahi', 'BBQ', Portion.full, 900)]);
+    final old = menu.items.single;
+    final plan = DraftPlan([dish('1', 'karahi', course: null)], menu);
+    expect(plan.missing, 0); // the menu has the course
+    expect(plan.rows.single.item.toJson(menuId: 'm1'), {
+      ...old.toJson(menuId: 'm1'),
+      'price': 500,
+      'price_verified_at': null,
+    });
+    expect((plan.newDishes, plan.newPrices), (0, 1));
+  });
+
+  test('A new portion joins the dish on the menu', () {
+    final plan = DraftPlan([
+      dish('1', 'karahi', section: 'bbq', portion: Portion.half),
+    ], menuWith([('Karahi', 'BBQ', Portion.full, 900)]));
+    final item = plan.rows.single.item;
+    expect((item.id, item.name, item.section), ('1', 'Karahi', 'BBQ'));
+    expect((item.portion, item.imageUrl), (Portion.half, 'photo.jpg'));
+    expect(item.isAvailable, isTrue);
+  });
+
+  test('Another section matches only when there is nothing to guess', () {
+    DraftLine lineOf(List<DraftDish> dishes, AdminMenu menu) =>
+        DraftPlan(dishes, menu).lines.first;
+    final burger = dish('1', 'Single', section: 'The smash zone');
+    final one = menuWith([('Single', 'Burgers', Portion.full, 780)]);
+    expect(lineOf([burger], one).onMenu, isNotNull);
+    final coffee = dish('2', 'Single', section: 'Coffee');
+    expect(lineOf([burger, coffee], one).onMenu, isNull);
+    final two = menuWith([
+      ('Single', 'Burgers', Portion.full, 780),
+      ('Single', 'Coffee', Portion.full, 300),
+    ]);
+    expect(lineOf([burger], two).onMenu, isNull);
+  });
+
+  test('The same dish twice in the draft must be corrected first', () {
+    final menu = menuWith([]);
+    final twice = [dish('1', 'Wings'), dish('2', 'wings', price: 900)];
+    expect(DraftPlan(twice, menu).missing, 2);
+    expect(
+      DraftPlan([twice.first, twice.last.withIncluded(false)], menu).missing,
+      0,
+    );
+  });
+
+  testWidgets('Adds the chosen dishes after a question', (tester) async {
+    admin.menu = menuWith([
+      ('Karahi', 'BBQ', Portion.half, 1100),
+      ('Lassi', 'Drinks', Portion.full, 260),
+    ]);
+    await openDraft(tester);
+    expect(find.text('On the menu: Rs. 1,100 → Rs. 1,250'), findsOneWidget);
+    expect(find.text('Already on the menu in "Drinks"'), findsOneWidget);
+    expect(find.text('2 of 3 dishes chosen'), findsOneWidget);
+    // The kabab has no price and course yet
+    await tapText(tester, 'Add 1 dish and change 1 price');
+    expect(find.textContaining('people see this'), findsNothing);
+
+    await tapText(tester, 'Kabab');
+    await tester.enterText(find.byType(TextFormField).at(2), '480');
+    await tapText(tester, 'Main');
+    await tapText(tester, 'Save changes');
+    await tapText(tester, 'Add 1 dish and change 1 price');
+    expect(find.textContaining('people see this'), findsOneWidget);
+    await tapText(tester, 'Cancel');
+    expect(admin.approved, isNull);
+
+    await tapText(tester, 'Add 1 dish and change 1 price');
+    await tapText(tester, 'Yes, continue');
+    expect(admin.calls.last, 'approve dera d1');
+    expect(admin.approved!.rows.map((row) => row.item.price), [1250, 480]);
+    expect(find.text('The menu is updated'), findsOneWidget);
+    expect(find.text('Drafts to check'), findsNothing); // back on the menu
+    expect(find.text('Scan menu'), findsOneWidget);
+  });
+
+  testWidgets('If adding fails, the draft stays open', (tester) async {
+    await openDraft(tester);
+    await tapText(tester, 'Main');
+    await tester.tap(find.byType(Checkbox).at(1)); // Kabab, without a price
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).at(2)); // Lassi, without a course
+    await tester.pumpAndSettle();
+    admin.error = Exception('no internet');
+    await tapText(tester, 'Add 1 dish');
+    await tapText(tester, 'Yes, continue');
+    expect(find.textContaining('You need internet'), findsOneWidget);
+    admin.error = null;
+    await tapText(tester, 'Add 1 dish');
+    await tapText(tester, 'Yes, continue');
+    expect(admin.approved!.rows, hasLength(1));
   });
 
   testWidgets('Shows the dishes and what is missing', (tester) async {
