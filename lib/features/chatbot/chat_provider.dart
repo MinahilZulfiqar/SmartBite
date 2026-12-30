@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FunctionException, FunctionsFetchException;
 
 import '../../core/utils/formats.dart';
 import '../../data/models/budget_plan.dart' show maxPeople;
@@ -106,11 +107,13 @@ class ChatNotifier extends Notifier<ChatState> {
     } catch (error) {
       debugPrint('Chat failed: $error');
       return ChatMessage.error(
-        // The function answered, so the internet works
-        error is FunctionException
+        // The function answered, so the internet works. A "fetch" error means
+        // that the message never reached it.
+        error is FunctionException && error is! FunctionsFetchException
             ? 'The assistant is busy right now. Please wait a minute and try '
                   'again, or search in Explore.'
-            : 'I could not connect. Check your internet and try again.',
+            : 'I need internet to answer. Check your connection and try '
+                  'again. Search in Explore also works offline.',
       );
     }
 

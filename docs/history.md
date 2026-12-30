@@ -164,3 +164,14 @@ Finished work, the newest day at the end. The current status is in `progress.md`
 **Dish list in the chatbot**
 - "Burger under 1500" showed one meal with the cheapest burger and a shake, so people did not see the other burgers. Without a number of people, it now lists the matching dishes within the budget. With a number of people it is still a meal.
 - At most three restaurants and three dishes each ("+4 more"), so it stays short with many restaurants. The app writes this text itself, so it needs one AI request less.
+
+**Offline browsing**
+- After each successful load, the restaurants and the time are saved in one JSON file (`saved_restaurants.dart`). It is the answer from Supabase as it is, so the same `Restaurant.fromJson` reads it.
+- When the app opens, it shows the saved restaurants at once, then the new ones. If loading fails, the saved ones stay. A damaged file is ignored, and the next load replaces it.
+- We chose a JSON file instead of Drift, because the app already searches in memory.
+- A small banner says "You're offline. Prices last updated 2 days ago." when the last load failed (`offline_banner.dart`).
+- The app loads again when people come back to it (`reload_on_reopen.dart`).
+- The chatbot, login, links and admin now say that they need internet. Fixed: without internet the chatbot said "busy".
+- Photos are not saved, so the category icon shows instead. Chrome saves nothing.
+- Everything is in `lib/offline/`, and lines in other files are marked with `OFFLINE`. The steps to remove it are at the top of `saved_restaurants.dart`.
+- Tests are in `test/offline_test.dart`.

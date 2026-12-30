@@ -27,6 +27,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/restaurant/menu_screen.dart';
 import '../../features/restaurant/restaurant_screen.dart';
+import '../../offline/offline_banner.dart'; // OFFLINE
 import '../widgets/main_shell.dart';
 
 /// All page addresses in one place, so we never type them by hand.
@@ -113,23 +114,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // These four are outside the tabs, so they open full screen with a back
       // button.
+      // OFFLINE: WithOfflineBanner only adds the banner. The tabs get theirs in
+      // MainShell.
       GoRoute(
         path: AppRoutes.deals,
-        builder: (context, state) => const DealsScreen(),
+        builder: (context, state) =>
+            const WithOfflineBanner(child: DealsScreen()),
       ),
       GoRoute(
         path: AppRoutes.budget,
-        builder: (context, state) => const BudgetScreen(),
+        builder: (context, state) =>
+            const WithOfflineBanner(child: BudgetScreen()),
       ),
       GoRoute(
         path: AppRoutes.restaurant(':id'),
-        builder: (context, state) =>
-            RestaurantScreen(restaurantId: state.pathParameters['id']!),
+        builder: (context, state) => WithOfflineBanner(
+          child: RestaurantScreen(restaurantId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.menu(':id'),
-        builder: (context, state) =>
-            MenuScreen(restaurantId: state.pathParameters['id']!),
+        builder: (context, state) => WithOfflineBanner(
+          child: MenuScreen(restaurantId: state.pathParameters['id']!),
+        ),
       ),
       // Put every admin page in here, so AdminGate protects all of them.
       ShellRoute(

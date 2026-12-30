@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../offline/offline_banner.dart'; // OFFLINE
 import '../theme/app_theme.dart';
 
 /// The frame around the five main screens: the open screen plus bottom tabs.
@@ -13,7 +14,8 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: shell,
+      // OFFLINE: without the banner this is "body: shell"
+      body: WithOfflineBanner(child: shell),
       bottomNavigationBar: DecoratedBox(
         // Thin line above the tabs, like the mockups
         decoration: const BoxDecoration(

@@ -14,8 +14,9 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 | 6 | Chatbot | Built: the Supabase function, the search step and the chat page. Works on the phone; three checks are left below |
 | 7 | Bug fixes, install on phone, demo practice | Started: hard budget cases and places closed for the night are fixed |
 
-- `flutter analyze` shows no issues and all 261 app tests and 20 function tests pass.
-- All of this is on GitHub, and the newest chat function is live on Supabase.
+- Offline browsing (planned for after the demo) is built and installed on the phone. It still has to be checked there without internet.
+- `flutter analyze` shows no issues and all 274 app tests and 20 function tests pass.
+- Everything except offline browsing is on GitHub, and the newest chat function is live on Supabase.
 
 ## Next step
 
@@ -24,6 +25,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 
 ## Still to check on the phone
 
+- Offline browsing: open the app with internet, close it, turn on flight mode and open it again. The restaurants and "You're offline. Prices last updated today." should show. Then try the chatbot, login, "Order Online" and admin.
 - AI Assistant: a question with the internet off.
 - AI Assistant and budget suggestions after 1 AM: the label "Closed now • opens 11:00 AM".
 - Budget suggestions: a very low budget.
@@ -39,7 +41,7 @@ Updated 30 December 2026. Keep this file under 60 lines. Finished details go at 
 - Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
 - Grub Shack: no cuisines (the cuisine filter does not find it), no address and no phone. "Grub run" has 2 burgers and 2 drinks but serves 1. "Grub run" and "Grub box 2" have no price check date.
 - Search guesses similar words when nothing exact is found, and a guess can be wrong: "stake" finds "shake".
-- The app loads all restaurants and menus at once. With hundreds of restaurants, opening it would get slow. Look at this with offline browsing.
+- The app loads all restaurants and menus at once. With hundreds of restaurants, the first opening would get slow. Later openings show the saved data at once.
 - Supabase's own email service sends only 2 emails per hour, and only to the project team. Before the demo: connect a separate email service (custom SMTP), and check that Confirm email is on.
 - On the day of the demo: run `supabase/seed.sql` again, so the sample deals are active and the price dates are fresh.
 - Still to choose: the font. Still to get: real SB Special discount codes from restaurants.

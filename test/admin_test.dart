@@ -213,6 +213,7 @@ void main() {
     await openApp(tester, auth: auth, admin: admin);
     await goTo(tester, '/admin');
     expect(find.text('Could not check your account'), findsOneWidget);
+    expect(find.textContaining('admin area needs internet'), findsOneWidget);
     expect(admin.loads, 0);
 
     auth.profileError = null;

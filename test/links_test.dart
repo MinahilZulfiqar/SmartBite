@@ -36,6 +36,7 @@ Future<void> openPage(
   Restaurant restaurant, {
   List<String>? opened,
   bool works = true,
+  bool hasInternet = true,
   Size size = const Size(400, 1800),
 }) async {
   tester.view.physicalSize = size;
@@ -44,6 +45,7 @@ Future<void> openPage(
   await tester.pumpWidget(
     testApp(
       restaurants: FakeRestaurantRepository(() async => [restaurant]),
+      hasInternet: hasInternet,
       openLink: (link) async {
         opened?.add('$link');
         return works;
@@ -121,6 +123,36 @@ void main() {
       find.text('Could not open the order page. Please try again.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Offline: a message instead of an empty browser', (tester) async {
+    final opened = <String>[];
+    await openPage(
+      tester,
+      place([website, booking]),
+      opened: opened,
+      hasInternet: false,
+    );
+    await tester.tap(find.text('Order Online'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('to order online'), findsOneWidget);
+    await tester.tap(find.text('Book a Table'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('to book a table'), findsOneWidget);
+    expect(opened, isEmpty);
+  });
+
+  testWidgets('Offline: calling still works', (tester) async {
+    final opened = <String>[];
+    await openPage(
+      tester,
+      place([], phone: phone),
+      opened: opened,
+      hasInternet: false,
+    );
+    await tester.tap(find.text('Call to Book'));
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(1));
   });
 
   for (final scale in [1.0, 2.0]) {

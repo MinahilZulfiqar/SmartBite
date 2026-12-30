@@ -32,7 +32,7 @@ class AdminGate extends ConsumerWidget {
             error: (error, stackTrace) => _Message(
               icon: Icons.cloud_off,
               title: 'Could not check your account',
-              message: 'Check your internet connection and try again.',
+              message: 'The admin area needs internet. Check your connection and try again.',
               action: OutlinedButton(
                 onPressed: () => ref.invalidate(profileProvider),
                 child: const Text('Try again'),

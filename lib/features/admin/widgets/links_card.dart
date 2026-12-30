@@ -47,7 +47,10 @@ class LinksCard extends ConsumerWidget {
     } catch (error) {
       debugPrint('Delete link: $error');
       if (context.mounted) {
-        showMessage(context, 'Not deleted. Check your internet and try again.');
+        showMessage(
+          context,
+          'Not deleted. You need internet for this. Check your connection and try again.',
+        );
       }
     }
   }

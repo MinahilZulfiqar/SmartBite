@@ -3,14 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show Supabase, SupabaseClient;
 
+import '../../offline/reload_on_reopen.dart'; // OFFLINE
+import '../../offline/saved_restaurants.dart'; // OFFLINE
 import '../models/restaurant.dart';
 
 /// The only place that reads restaurants. Screens never talk to Supabase
-/// directly, so we can add offline data here later without changing them.
+/// directly.
 class RestaurantRepository {
-  RestaurantRepository(this._client);
+  RestaurantRepository(
+    this._client,
+    this._saved, // OFFLINE
+  );
 
   final SupabaseClient _client;
+  final SavedRestaurants _saved; // OFFLINE
 
   // Tables in brackets are joined by Supabase, so one request brings everything.
   static const _columns = '''
@@ -49,29 +55,62 @@ class RestaurantRepository {
         .order('section', referencedTable: 'menus.menu_items', ascending: true)
         .order('name', referencedTable: 'menus.menu_items', ascending: true)
         .timeout(const Duration(seconds: 15));
-    return rows.map(Restaurant.fromJson).toList();
+    final restaurants = rows.map(Restaurant.fromJson).toList();
+    // OFFLINE start: after the line above, so we only save readable data
+    await _saved.save(rows, DateTime.now());
+    // OFFLINE end
+    return restaurants;
   }
 }
 
 final restaurantRepositoryProvider = Provider(
-  (ref) => RestaurantRepository(Supabase.instance.client),
+  (ref) => RestaurantRepository(
+    Supabase.instance.client,
+    ref.watch(savedRestaurantsProvider), // OFFLINE
+  ),
 );
 
-/// Loads the published restaurants once and remembers them for every screen.
-/// Search, filters, compare and budget all use this list.
-final publishedRestaurantsProvider = FutureProvider<List<Restaurant>>(
-  (ref) async {
+/// Gives the published restaurants to every screen. Search, filters, compare
+/// and budget all use this list. If a refresh fails, the old list stays,
+/// because Riverpod keeps it next to the error.
+class PublishedRestaurantsNotifier extends AsyncNotifier<List<Restaurant>> {
+  @override
+  Future<List<Restaurant>> build() async {
+    final repository = ref.watch(restaurantRepositoryProvider);
+    reloadOnReopen(ref); // OFFLINE
+
+    // OFFLINE start: when the app opens, show the saved restaurants first.
+    // A refresh skips this, because the screens already have a list.
+    if (!state.hasValue) {
+      final saved = await ref.read(savedRestaurantsProvider).read();
+      // "mounted" is false when a newer load has replaced this one
+      if (saved != null && ref.mounted) {
+        ref.read(dataTimeProvider.notifier).set(saved.savedAt);
+        state = AsyncData(saved.restaurants);
+      }
+    }
+    // OFFLINE end
+
     try {
-      return await ref
-          .watch(restaurantRepositoryProvider)
-          .getPublishedRestaurants();
+      final restaurants = await repository.getPublishedRestaurants();
+      // OFFLINE start: remember the time for the banner
+      if (ref.mounted) {
+        ref.read(dataTimeProvider.notifier).set(DateTime.now());
+      }
+      // OFFLINE end
+      return restaurants;
     } catch (error) {
       // The user sees a friendly message. This one is for us, in the terminal.
       debugPrint('Could not load restaurants: $error');
       rethrow;
     }
-  },
-  // Riverpod normally retries by itself. We turn that off, so the error and the
-  // "Try again" button show straight away.
-  retry: (retryCount, error) => null,
-);
+  }
+}
+
+final publishedRestaurantsProvider =
+    AsyncNotifierProvider<PublishedRestaurantsNotifier, List<Restaurant>>(
+      PublishedRestaurantsNotifier.new,
+      // Riverpod normally retries by itself. We turn that off, so the error
+      // and the "Try again" button show straight away.
+      retry: (retryCount, error) => null,
+    );

@@ -6,6 +6,8 @@ import 'package:smartbite/data/repositories/admin_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
+import 'fakes.dart'; // OFFLINE
+
 // A small local server stands in for Supabase. It answers like Supabase does
 // for an admin: drafts are included, unless the app asks for published only.
 
@@ -53,7 +55,10 @@ void main() {
   });
 
   test('Home and Explore never get drafts, also not for an admin', () async {
-    final list = await RestaurantRepository(client).getPublishedRestaurants();
+    final list = await RestaurantRepository(
+      client,
+      FakeSavedRestaurants(null), // OFFLINE
+    ).getPublishedRestaurants();
     expect(list.map((r) => r.name), ['Open Cafe']);
   });
 

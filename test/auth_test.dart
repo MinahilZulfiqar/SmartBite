@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException;
 
 import 'fakes.dart';
 
@@ -73,6 +74,15 @@ void main() {
 
     expect(find.text('The email or password is not correct.'), findsOneWidget);
     expect(find.text('Log In'), findsOneWidget); // the button works again
+  });
+
+  testWidgets('Offline login says that it needs internet', (tester) async {
+    final auth = FakeAuthRepository()..error = AuthRetryableFetchException();
+    await openApp(tester, auth);
+    await tester.enterText(field('you@example.com'), 'a@example.com');
+    await tester.enterText(field('Enter your password'), 'secret');
+    await tapText(tester, 'Log In');
+    expect(find.textContaining('You need internet for this'), findsOneWidget);
   });
 
   testWidgets('Empty or wrong fields are not sent', (tester) async {

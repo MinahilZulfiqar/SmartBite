@@ -19,14 +19,14 @@ Flutter mobile app that helps people in Lahore decide where to eat. It puts rest
 | Backend | Supabase: Auth, Storage, Edge Functions |
 | Database | Supabase PostgreSQL with PostGIS |
 | Security | Row Level Security |
-| Offline data | Drift (SQLite) |
+| Offline data | One JSON file on the phone, with path_provider |
 | OCR | google_mlkit_text_recognition (Android and iOS only) |
 | Main AI | Gemini Flash, `gemini-3.5-flash-lite` |
 | Backup AI | Groq, `openai/gpt-oss-20b` |
 | Maps | OpenStreetMap through flutter_map |
 | Release | Android first |
 
-Not used: Flask, custom JWT code, EasyOCR, OpenCV, DeepSeek, Google Maps. The FYP report still mentions some of these. This file wins over the report.
+Not used: Flask, custom JWT code, EasyOCR, OpenCV, DeepSeek, Google Maps, Drift. The FYP report still mentions some of these. This file wins over the report.
 
 Check current docs for package versions and AI model names instead of relying on memory.
 
@@ -102,10 +102,17 @@ In-app ordering, payments, delivery tracking, table booking inside the app, rest
 - Nothing from OCR is published without admin review.
 
 **Offline**
-- Browsing screens read data through repository classes, never directly from Supabase in widgets. This lets us add Drift without rebuilding screens.
+- Browsing screens read data through repository classes, never directly from Supabase in widgets.
+- We use one JSON file instead of Drift. The app already loads all restaurants into memory and searches there, so a database on the phone would add work without a benefit.
+- After each successful load, the published restaurants and the time are saved in that file (`lib/offline/saved_restaurants.dart`).
+- Everything for this feature is in `lib/offline/`. Lines in other files that use it are marked with `OFFLINE`, so it is easy to remove. The steps are at the top of `saved_restaurants.dart`.
+- When the app opens, it shows the saved data at once, then loads new data and updates the screens. If loading fails, the saved data stays. A damaged file is ignored.
+- Chrome has no offline saving. The app works there as before.
 - Works offline: search, filters, menus, compare, budget.
 - Needs internet: chatbot, map, links, login, reviews.
-- When offline, show a banner with the age of the data, and hide expired deals.
+- When the last load failed, show a small banner: "You're offline. Prices last updated 2 days ago." Hide it after a successful load. Always hide expired deals.
+- Load again when people come back to the app.
+- The chatbot, login, order and booking links, and admin say clearly that they need internet. Links check the connection first (`lib/core/utils/internet.dart`), because the browser also opens without internet.
 
 **Maps**
 - Show the OpenStreetMap attribution, send a proper app user agent, and do not bulk-download tiles.
@@ -231,6 +238,7 @@ lib/
   data/          models, repositories
   features/      auth, home, explore, restaurant, compare,
                  budget, chatbot, profile, admin
+  offline/       saved restaurants and the offline banner
 supabase/
   migrations/    SQL files
   functions/     Edge Functions

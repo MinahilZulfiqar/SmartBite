@@ -112,7 +112,10 @@ class _ContentState extends ConsumerState<_Content> {
         return;
       }
     } catch (error) {
-      _showError(error, 'Not deleted. Check your internet and try again.');
+      _showError(
+        error,
+        'Not deleted. You need internet for this. Check your connection and try again.',
+      );
     }
     if (mounted) setState(() => _isBusy = false);
   }

@@ -471,7 +471,8 @@ void reloadRestaurants(WidgetRef ref, {String? id}) {
 /// Turns a save error into a message people can understand.
 String adminErrorMessage(Object error) {
   if (error is! PostgrestException) {
-    return 'Not saved. Check your internet and try again.';
+    return 'Not saved. You need internet for this. Check your connection and '
+        'try again.';
   }
   return switch (error.code) {
     '23505' => 'This link is already added.', // must be unique

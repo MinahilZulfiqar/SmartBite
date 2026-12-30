@@ -34,7 +34,8 @@ class AdminAsync<T> extends StatelessWidget {
     error: (error, stackTrace) => EmptyState(
       icon: Icons.cloud_off,
       title: errorTitle,
-      message: 'Check your internet connection and try again.',
+      message:
+          'The admin area needs internet. Check your connection and try again.',
       action: OutlinedButton(
         onPressed: onRetry,
         child: const Text('Try again'),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartbite/core/utils/internet.dart';
 import 'package:smartbite/core/utils/open_link.dart';
 import 'package:smartbite/core/utils/pick_photo.dart';
 import 'package:smartbite/data/models/admin_deal.dart';
@@ -18,6 +19,7 @@ import 'package:smartbite/data/repositories/auth_repository.dart';
 import 'package:smartbite/data/repositories/chat_repository.dart';
 import 'package:smartbite/data/repositories/restaurant_repository.dart';
 import 'package:smartbite/main.dart';
+import 'package:smartbite/offline/saved_restaurants.dart'; // OFFLINE
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 // These stand in for Supabase, so tests need no internet or keys.
@@ -30,6 +32,21 @@ class FakeRestaurantRepository implements RestaurantRepository {
   @override
   Future<List<Restaurant>> getPublishedRestaurants() => load();
 }
+
+// OFFLINE start
+/// Stands in for the file on the phone. [data] is null when it is empty.
+class FakeSavedRestaurants extends SavedRestaurants {
+  FakeSavedRestaurants(this.data);
+
+  final SavedData? data;
+
+  @override
+  Future<SavedData?> read() async => data;
+
+  @override
+  Future<void> save(List<Map<String, dynamic>> rows, DateTime savedAt) async {}
+}
+// OFFLINE end
 
 class FakeChatRepository implements ChatRepository {
   /// What the AI understands from a message, and what it replies.
@@ -264,13 +281,18 @@ Widget testApp({
   FakeAuthRepository? auth,
   FakeAdminRepository? admin,
   FakeChatRepository? chat,
+  SavedData? saved, // OFFLINE
   Future<bool> Function(Uri link)? openLink,
+  bool hasInternet = true, // only checked before opening a link
   Future<Uint8List?> Function()? pickPhoto,
 }) => ProviderScope(
   overrides: [
     restaurantRepositoryProvider.overrideWithValue(
       restaurants ?? FakeRestaurantRepository(() async => []),
     ),
+    // OFFLINE start
+    savedRestaurantsProvider.overrideWithValue(FakeSavedRestaurants(saved)),
+    // OFFLINE end
     authRepositoryProvider.overrideWithValue(
       auth ?? FakeAuthRepository(loggedIn: true),
     ),
@@ -279,6 +301,7 @@ Widget testApp({
     ),
     chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
     pickPhotoProvider.overrideWithValue(pickPhoto ?? () async => null),
+    hasInternetProvider.overrideWithValue(() async => hasInternet),
     // Tests never open a real browser or dialler
     openLinkProvider.overrideWithValue(openLink ?? (_) async => true),
   ],

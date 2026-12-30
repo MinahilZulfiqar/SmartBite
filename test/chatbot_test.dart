@@ -10,7 +10,8 @@ import 'package:smartbite/data/models/restaurant.dart';
 import 'package:smartbite/features/budget/widgets/budget_plan_card.dart';
 import 'package:smartbite/features/chatbot/widgets/dish_list_card.dart';
 import 'package:smartbite/features/restaurant/restaurant_screen.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FunctionException, FunctionsFetchException;
 
 import 'fakes.dart';
 
@@ -173,7 +174,7 @@ void main() {
 
     chat.onUnderstand = (_) async => throw TimeoutException('slow');
     await ask(tester, 'pizza');
-    expect(find.textContaining('Check your internet'), findsOneWidget);
+    expect(find.textContaining('I need internet to answer'), findsOneWidget);
     await tap(tester, find.text('Open Explore'));
     expect(find.text('Restaurant, cuisine or dish'), findsOneWidget);
   });
@@ -183,10 +184,20 @@ void main() {
     chat.onUnderstand = (_) async => karahi;
     await openChat(tester, restaurants: restaurants);
     await ask(tester, 'karahi');
-    expect(find.textContaining('Check your internet'), findsOneWidget);
+    expect(find.textContaining('I need internet to answer'), findsOneWidget);
     restaurants.load = () async => [dera];
     await tap(tester, find.text('Try again'));
     expect(find.byType(BudgetPlanCard), findsOneWidget);
+  });
+
+  testWidgets('Offline: says that it needs internet, not busy', (tester) async {
+    // This is what Supabase gives when there is no internet
+    chat.onUnderstand = (_) async => throw const FunctionsFetchException();
+    await openChat(tester);
+    await ask(tester, 'karahi');
+    expect(find.textContaining('I need internet to answer'), findsOneWidget);
+    expect(find.textContaining('busy right now'), findsNothing);
+    expect(find.text('Open Explore'), findsOneWidget);
   });
 
   testWidgets('Reply fails: our own text with the cards', (tester) async {

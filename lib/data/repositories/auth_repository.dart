@@ -96,7 +96,8 @@ final profileProvider = FutureProvider<Profile?>((ref) async {
 /// Turns a Supabase error into a message people can understand.
 String authErrorMessage(Object error) {
   if (error is AuthRetryableFetchException || error is! AuthException) {
-    return 'Something went wrong. Check your internet and try again.';
+    return 'Could not connect. You need internet for this. Check your '
+        'connection and try again.';
   }
   return switch (error.code) {
     // We do not say which one is wrong, so nobody can test who has an account.
