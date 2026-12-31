@@ -98,7 +98,7 @@ class ChatNotifier extends Notifier<ChatState> {
         earlier: _earlier,
       );
       final filters = addNamedPlaces(
-        understood,
+        completeFilters(understood, message, restaurants, earlier: _earlier),
         message,
         restaurants,
         earlier: _earlier,
@@ -154,6 +154,8 @@ String ownReply(ChatResult result) {
       'SmartBite has no restaurants in ${filters.area} yet.',
     ChatResultType.nothingFound =>
       'I could not find that. Try another dish or area.',
+    ChatResultType.noDeals =>
+      'I could not find an active deal for this right now.',
     ChatResultType.overBudget =>
       'Nothing fits this budget. The lowest budget that works for '
           '${peopleText(result.lowestPlan!.request.people)} is '

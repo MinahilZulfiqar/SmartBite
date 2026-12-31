@@ -18,6 +18,7 @@ class ChatFilters {
     this.people = 0,
     this.budget = 0,
     this.isFollowUp = false,
+    this.wantsDeals = false,
     this.placeIds = const {},
   });
 
@@ -51,6 +52,7 @@ class ChatFilters {
   final int people; // 0 = not said
   final int budget; // for everyone together, 0 = not said
   final bool isFollowUp; // "and for 6 people?"
+  final bool wantsDeals; // our own code finds this, see [completeFilters]
 
   /// The restaurants that the user named, empty = any. Our own code finds them,
   /// see [addNamedPlaces].
@@ -64,6 +66,7 @@ class ChatFilters {
     people: people,
     budget: budget,
     isFollowUp: isFollowUp,
+    wantsDeals: wantsDeals,
     placeIds: ids,
   );
 
@@ -73,8 +76,82 @@ class ChatFilters {
       category == null &&
       area.isEmpty &&
       budget == 0 &&
+      !wantsDeals &&
       placeIds.isEmpty;
 }
+
+const _dealWords = {
+  'deal',
+  'deals',
+  'discount',
+  'discounts',
+  'offer',
+  'offers',
+};
+
+/// Repairs what the AI sometimes gets wrong. Used before [addNamedPlaces].
+///
+/// - "Breakfast in Gulberg": the backup AI forgot the breakfast. So we look for
+///   words that are a cuisine or a menu section in our own data.
+/// - "Desi" and "fast food" are categories and not dishes.
+/// - "Any deals on karahi?": the AI has no field for deals.
+/// - The backup AI sometimes adds an area that nobody typed.
+ChatFilters completeFilters(
+  ChatFilters filters,
+  String message,
+  List<Restaurant> restaurants, {
+  ChatFilters? earlier,
+}) {
+  final words = wordsOf(message);
+  final wantsDeals = words.any(_dealWords.contains);
+  var search = searchWordsOf(filters.search)
+      .where((word) => !_dealWords.contains(word))
+      .join(' ');
+  var category = filters.category;
+
+  if (search.isEmpty) {
+    final foodWords = {
+      for (final restaurant in restaurants) ...[
+        for (final cuisine in restaurant.cuisines) cuisine.toLowerCase(),
+        for (final dish in restaurant.availableItems)
+          (dish.section ?? '').toLowerCase().trim(),
+      ],
+    };
+    search = words
+        .where((word) => foodWords.any((food) => _isSameFood(word, food)))
+        .join(' ');
+    // The dish is enough, like in our Supabase function
+    if (search.isNotEmpty) category = null;
+  }
+  for (final value in Category.values) {
+    if (search == searchWordsOf(value.label).join(' ')) {
+      search = '';
+      category = value;
+    }
+  }
+  return ChatFilters(
+    isAboutFood: filters.isAboutFood || wantsDeals,
+    search: search,
+    category: category,
+    area: _isRealArea(filters.area, message, earlier) ? filters.area : '',
+    people: filters.people,
+    budget: filters.budget,
+    isFollowUp: filters.isFollowUp,
+    wantsDeals: wantsDeals,
+  );
+}
+
+/// True when a word of the [area] is in the message, or when the area comes
+/// from the question before. In Urdu letters we cannot check it.
+bool _isRealArea(String area, String message, ChatFilters? earlier) {
+  if (area == earlier?.area) return true;
+  if (RegExp('[\u0600-\u06FF]').hasMatch(message)) return true;
+  final words = wordsOf(message);
+  return wordsOf(area).any((word) => hasWord(words, word, allowSimilar: true));
+}
+
+/// "Burger" and "burgers" are the same.
+bool _isSameFood(String a, String b) => a == b || '${a}s' == b || a == '${b}s';
 
 /// Looks for restaurant names in the [message], so "burger from grub shack"
 /// shows only Grub Shack. The AI does not do this, because it sometimes took a
@@ -97,6 +174,11 @@ ChatFilters addNamedPlaces(
     );
     if (name.isEmpty) continue;
     for (var start = 0; start < words.length; start++) {
+      if (name.length == 1 &&
+          name.single == words[start] &&
+          _isNumber(words, start, filters.people)) {
+        continue;
+      }
       for (
         var end = start + 1;
         end <= words.length && end <= start + name.length;
@@ -142,8 +224,22 @@ ChatFilters addNamedPlaces(
     people: filters.people,
     budget: filters.budget,
     isFollowUp: filters.isFollowUp,
+    wantsDeals: filters.wantsDeals,
     placeIds: {for (final place in named) place.id},
   );
+}
+
+/// A restaurant can have the name "FOUR". In "karahi for four" the word is a
+/// number, and in "burger from four" it is the restaurant.
+bool _isNumber(List<String> words, int index, int people) {
+  const numbers = {
+    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', //
+    'ten',
+  };
+  if (!numbers.contains(words[index])) return false;
+  final before = index == 0 ? '' : words[index - 1];
+  if (const {'from', 'at', 'does', 'is'}.contains(before)) return false;
+  return before == 'for' || people > 0;
 }
 
 /// The words that are in a dish name or section of these [places]. For "burger
@@ -183,6 +279,7 @@ enum ChatResultType {
   tooManyPeople, // we cannot plan a meal for them
   unknownArea, // we have no restaurants there
   nothingFound,
+  noDeals, // they asked for a deal, and there is none
   overBudget, // see lowestPlan
   meals,
   dishes, // a dish and a budget, but not for how many people
@@ -241,6 +338,7 @@ class ChatResult {
   Map<String, dynamic>? _facts(DateTime now) => switch (type) {
     ChatResultType.notAboutFood ||
     ChatResultType.needsDetails ||
+    ChatResultType.noDeals ||
     ChatResultType.tooManyPeople => null,
     // The AI once called a dish price the "lowest budget" here
     // The app counts the dishes itself. The AI named only one of them.
@@ -301,6 +399,10 @@ class ChatResult {
               null => 'not known',
             },
             'typical_dish_price': ?place.typicalPrice,
+            if (filters.wantsDeals)
+              'active_deals': [
+                for (final deal in place.activeDeals(now).take(3)) deal.title,
+              ],
             if (filters.search.isNotEmpty) 'dishes': _dishFacts(place, now),
           },
       ],
@@ -351,6 +453,7 @@ ChatResult searchForChat(
       category: filters.category,
       people: filters.people,
       budget: filters.budget,
+      wantsDeals: filters.wantsDeals,
     ),
     now,
   );
@@ -461,7 +564,11 @@ ChatResult _search(
   final found = RestaurantFilter(
     query: filters.search,
     categories: {?filters.category},
+    onlyWithDeals: filters.wantsDeals,
   ).apply(nearby, now);
+  if (found.isEmpty && filters.wantsDeals) {
+    return ChatResult(ChatResultType.noDeals, filters);
+  }
   if (found.isEmpty) return ChatResult(ChatResultType.nothingFound, filters);
 
   bool isClosed(Restaurant place) => place.isClosedForNowAt(now);
@@ -485,7 +592,10 @@ List<DishMatch> _dishesWithin(
   ChatFilters filters,
   DateTime now,
 ) {
-  if (filters.search.isEmpty) return [];
+  // "Arabic" is a kitchen and no dish, so suggest a meal there
+  if (filters.search.isEmpty || isKitchen(filters.search, restaurants)) {
+    return [];
+  }
   List<DishMatch> find({required bool allowSimilar}) => [
     for (final restaurant in restaurants)
       if (dishesNamed(

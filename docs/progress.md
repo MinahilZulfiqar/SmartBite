@@ -1,6 +1,6 @@
 # SmartBite progress
 
-Updated 31 December 2026. Keep this file under 60 lines. Finished details go at the end of `docs/history.md`. Claude reads that file only when I ask.
+Updated 1 January 2027. Keep this file under 60 lines. Finished details go at the end of `docs/history.md`. Claude reads that file only when I ask.
 
 ## Current status
 
@@ -21,13 +21,15 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 - Favourites are built: hearts on the cards and the restaurant page, a Favourites page in Profile, and offline. "See reviews on Google" is on the restaurant page. We do not build our own reviews.
 - Dish search is built: the "Dishes" tab in Explore lists a dish from every restaurant, the cheapest first. Minahil checked it on the phone.
 - The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
-- `flutter analyze` shows no issues and all 364 app tests and 31 function tests pass.
+- Nine real restaurants are published, and no sample ones. The real chatbot was asked about them and its mistakes are fixed: "for four people" opened the restaurant FOUR, the backup AI forgot words such as "breakfast" or added an area, "arabic food" gave only bread, and deals were ignored. The repairs are in `completeFilters` (`chat_search.dart`). `supabase/fix_menu_data.sql` corrected the menu data and was run once.
+- `flutter analyze` shows no issues and all 371 app tests pass. The 31 function tests passed after the last function change.
 - The newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step
 
-1. Replace the sample restaurants with real, checked ones.
-2. Day 7: practise the demo.
+1. Add a real coffee shop, because that category is empty.
+2. Check the chatbot fixes on the phone.
+3. Day 7: practise the demo.
 
 ## Phone checks
 
@@ -38,12 +40,12 @@ Updated 31 December 2026. Keep this file under 60 lines. Finished details go at 
 
 - Chatbot, look at these again when there are more restaurants: "what about biryani?", "500 each?" or "what drinks do they have?" can forget the question before.
 - Chatbot: after about 15 quick requests in one minute both AIs refused, probably because of the free limits. One message needs two requests, so do not send many messages quickly in the demo.
-- Burger Adda has a "Chicken karahi" without a course, so budget suggestions skip it.
-- Grub Shack: no cuisines (the cuisine filter does not find it), no address and no phone. "Grub run" has 2 burgers and 2 drinks but serves 1. "Grub run" and "Grub box 2" have no price check date.
+- Grub Shack: no address. "Grub run" has 2 burgers and 2 drinks but serves 1.
+- Three Desi Oven prices have no check date: both Chicken Biryani portions and the half Chicken White Karahi. Java's karahi deal ends in 2031.
 - Search guesses similar words when nothing exact is found, and a guess can be wrong: "stake" finds "shake".
 - The app loads all restaurants and menus at once. With hundreds of restaurants, the first opening would get slow. Later openings show the saved data at once.
 - Sign up with a new email works: Minahil tested it on 31 December 2026, and Confirm email is on. There may be a limit on emails per hour, so do not sign up many people quickly in the demo.
-- On the day of the demo: run `supabase/seed.sql` again, so the sample deals are active and the price dates are fresh.
+- `supabase/seed.sql` is not needed for the demo any more. It is only for sample data.
 - Idea for later: hide the word "Full" on dishes that serve 1. Still to choose: the font. Still to get: real SB Special discount codes from restaurants.
 - Deleting a restaurant does not delete its photos in `menu-scans` yet.
 

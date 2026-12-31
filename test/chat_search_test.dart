@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartbite/data/models/chat_search.dart';
+import 'package:smartbite/data/models/deal.dart';
 import 'package:smartbite/data/models/menu.dart';
 import 'package:smartbite/data/models/opening_hours.dart';
 import 'package:smartbite/data/models/restaurant.dart';
@@ -524,6 +525,120 @@ void main() {
       );
       expect(result.type, ChatResultType.overBudget);
       expect(result.lowestPlan!.total, 799);
+    });
+  });
+
+  group('Repairs what the AI got wrong', () {
+    final four = place(
+      'FOUR',
+      [
+        dish('Classic New York', 549, section: 'Burgers'),
+        dish('Plain Fries', 349, course: Course.side, section: 'Fries'),
+      ],
+      category: Category.fastFood,
+      cuisines: ['Burger'],
+    );
+    final habibi = place(
+      'Hungry Habibi',
+      [
+        dish('Chicken Mandi', 2150),
+        dish('Arabic bread', 90, course: Course.side),
+      ],
+      category: Category.continental,
+      cuisines: ['Arabian', 'Breakfast'],
+    );
+    final places = [four, habibi, dera];
+    ChatFilters fix(String message, [ChatFilters ai = const ChatFilters()]) =>
+        addNamedPlaces(completeFilters(ai, message, places), message, places);
+
+    test('"Four" is a number, but FOUR is also a restaurant', () {
+      const ai = ChatFilters(people: 4, budget: 3000);
+      expect(fix('food for four friends under 3000', ai).placeIds, isEmpty);
+      expect(fix('four friends, 3000', ai).placeIds, isEmpty);
+      expect(fix('burger for four').placeIds, isEmpty);
+      expect(fix('burger from four').placeIds, {'FOUR'});
+      expect(fix('burger from FOUR for 4 people', ai).placeIds, {'FOUR'});
+      expect(fix('does four have wings?').placeIds, {'FOUR'});
+      expect(fix('FOUR').placeIds, {'FOUR'});
+    });
+
+    test('Finds a dish or cuisine that the AI forgot', () {
+      expect(fix('breakfast in gulberg').search, 'breakfast');
+      final fries = fix(
+        'fries under 400',
+        const ChatFilters(category: Category.fastFood, budget: 400),
+      );
+      expect(fries.search, 'fries');
+      expect(fries.category, isNull);
+      expect(ask(fries, places).dishes.single.restaurant.name, 'FOUR');
+      expect(fix('I am hungry').isEmpty, isTrue);
+      // What the AI found stays
+      const karahi = ChatFilters(search: 'karahi');
+      expect(fix('karahi or burgers', karahi).search, 'karahi');
+    });
+
+    test('Removes an area that nobody typed', () {
+      const ai = ChatFilters(search: 'karahi', area: 'Allama Iqbal Town');
+      String areaOf(String message, [ChatFilters? earlier]) =>
+          completeFilters(ai, message, places, earlier: earlier).area;
+      expect(areaOf('karahi for 2 under 3000'), isEmpty);
+      expect(areaOf('karahi in iqbal town'), ai.area);
+      expect(areaOf('karahi in iqbaal twn'), ai.area); // typing mistakes
+      expect(areaOf('and for 6 people?', ai), ai.area); // a follow-up
+    });
+
+    test('"Breakfast" is not "Fast Food"', () {
+      final result = ask(const ChatFilters(search: 'breakfast'), [four]);
+      expect(result.type, ChatResultType.nothingFound);
+    });
+
+    test('"Desi" is a category', () {
+      final filters = fix('desi food', const ChatFilters(search: 'desi'));
+      expect(filters.search, isEmpty);
+      expect(filters.category, Category.desi);
+    });
+
+    test('A kitchen: a real meal, not only the bread', () {
+      final filters = fix(
+        'arabic food for 2 under 5000',
+        const ChatFilters(search: 'arabic food', people: 2, budget: 5000),
+      );
+      expect(mealsOf(ask(filters, places)), [
+        'Hungry Habibi: 2 Chicken Mandi, 2 Arabic bread',
+      ]);
+    });
+
+    test('Deals: only places with an active one', () {
+      final filters = fix(
+        'any deals on karahi?',
+        const ChatFilters(search: 'karahi'),
+      );
+      expect(ask(filters, places).type, ChatResultType.noDeals);
+
+      final withDeal = Restaurant(
+        id: 'java',
+        name: 'Java',
+        category: Category.desi,
+        area: 'Gulberg',
+        menus: [
+          Menu(id: 'm', name: 'Main menu', items: [dish('Karahi', 1500)]),
+        ],
+        deals: [
+          Deal(
+            id: 'd',
+            title: 'Free Karahi',
+            startsOn: DateTime(2026, 12, 1),
+            endsOn: DateTime(2027, 1, 31),
+          ),
+        ],
+      );
+      final result = ask(filters, [...places, withDeal]);
+      expect(placesOf(result), ['Java']);
+      final facts = result.factsForAi(now)!['restaurants'] as List;
+      expect((facts.single as Map)['active_deals'], ['Free Karahi']);
+      // The AI said that this is not about food
+      final any = fix('any deals?', const ChatFilters(isAboutFood: false));
+      expect(placesOf(ask(any, [withDeal])), ['Java']);
     });
   });
 }

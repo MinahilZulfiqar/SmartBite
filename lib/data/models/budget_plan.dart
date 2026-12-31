@@ -98,11 +98,14 @@ BudgetResult suggestMeals(
     (restaurant) => _wantedDishes(restaurant, request.dish).isNotEmpty,
   );
 
+  final wantsKitchen = isKitchen(request.dish, restaurants);
+
   for (final restaurant in restaurants) {
     if (!_matches(restaurant, request)) continue;
+    if (wantsKitchen && !_hasKitchen(restaurant, request.dish)) continue;
     final wanted = _wantedDishes(
       restaurant,
-      request.dish,
+      wantsKitchen ? '' : request.dish, // every dish there is fine
       allowSimilar: allowSimilar,
     );
     final mainDishes = _ofCourse(wanted, Course.main);
@@ -138,6 +141,24 @@ bool _matches(Restaurant restaurant, BudgetRequest request) {
   if (request.area != null && restaurant.area != request.area) return false;
   // Skips only places that are temporarily or permanently closed
   return restaurant.availability == Availability.open;
+}
+
+const _kitchens = {
+  'arabic', 'arabian', 'chinese', 'french', 'indian', 'italian', 'japanese', //
+  'korean', 'lebanese', 'mexican', 'pakistani', 'thai', 'turkish',
+};
+
+/// True when the [wish] is a kitchen that one of the [restaurants] has. For
+/// "arabic food" we want a real meal there, and not only an "Arabic bread".
+bool isKitchen(String wish, List<Restaurant> restaurants) =>
+    _kitchens.contains(searchWordsOf(wish).join(' ')) &&
+    restaurants.any((restaurant) => _hasKitchen(restaurant, wish));
+
+/// The first five letters are enough, so "arabic" finds "Arabian".
+bool _hasKitchen(Restaurant restaurant, String wish) {
+  final word = searchWordsOf(wish).join(' ');
+  final start = word.length > 5 ? word.substring(0, 5) : word;
+  return hasWord(wordsOf(restaurant.cuisines.join(' ')), start);
 }
 
 /// The dishes that the user asked for, or all dishes. A dish without a course is

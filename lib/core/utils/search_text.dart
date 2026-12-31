@@ -31,7 +31,7 @@ List<String> searchWordsOf(String query) =>
 /// "burger", but "latte" does not find "platter".
 ///
 /// [allowSimilar] also accepts one wrong, missing or extra letter, and
-/// "milkshake" for "shake".
+/// "milkshake" for "shake". But "breakfast" is not "fast" food.
 bool hasWord(List<String> words, String search, {bool allowSimilar = false}) {
   for (var i = 0; i < words.length; i++) {
     if (words[i].startsWith(search)) return true;
@@ -44,7 +44,9 @@ bool hasWord(List<String> words, String search, {bool allowSimilar = false}) {
     }
     if (allowSimilar &&
         (isTypo(search, words[i]) ||
-            words[i].length > 3 && search.endsWith(words[i]))) {
+            words[i].length > 3 &&
+                words[i] != 'fast' &&
+                search.endsWith(words[i]))) {
       return true;
     }
   }
