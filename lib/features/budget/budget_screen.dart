@@ -257,8 +257,9 @@ class _ResultsTitle extends StatelessWidget {
           style: text.titleLarge,
         ),
         Text(
-          'The cheapest meal for everyone at each restaurant, open ones first. '
-          'Deals, tax and delivery are not counted.',
+          'One meal at each restaurant, open places first. When possible, we '
+          'use up to about 80% of your budget, to leave money for tax and '
+          'delivery. Deals are not counted.',
           style: text.bodySmall,
         ),
       ],

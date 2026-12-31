@@ -58,16 +58,21 @@ class ChatFilters {
   /// see [addNamedPlaces].
   final Set<String> placeIds;
 
-  ChatFilters _withPlaces(Set<String> ids) => ChatFilters(
+  ChatFilters _withPlaces(Set<String> ids) => _copy(placeIds: ids);
+
+  /// The same question, for this number of people.
+  ChatFilters withPeople(int number) => _copy(people: number);
+
+  ChatFilters _copy({int? people, Set<String>? placeIds}) => ChatFilters(
     isAboutFood: isAboutFood,
     search: search,
     category: category,
     area: area,
-    people: people,
+    people: people ?? this.people,
     budget: budget,
     isFollowUp: isFollowUp,
     wantsDeals: wantsDeals,
-    placeIds: ids,
+    placeIds: placeIds ?? this.placeIds,
   );
 
   /// "I am hungry" says nothing that we can search for.
@@ -78,6 +83,30 @@ class ChatFilters {
       budget == 0 &&
       !wantsDeals &&
       placeIds.isEmpty;
+}
+
+const _numberWords = {
+  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, //
+  'eight': 8, 'nine': 9, 'ten': 10,
+};
+
+/// The answer to "For how many people?", such as "4", "for four people" or
+/// "hum 4 log hain". Null when the message says anything else. Our own code
+/// reads this, so a short answer is always understood and needs no AI.
+int? peopleIn(String message) {
+  const others = {
+    'about', 'and', 'are', 'for', 'friends', 'hain', 'hum', 'just', 'ke', //
+    'liye', 'log', 'of', 'only', 'people', 'person', 'persons', 'us', 'we',
+  };
+  int? people;
+  for (final word in wordsOf(message)) {
+    if (others.contains(word)) continue;
+    final number = int.tryParse(word) ?? _numberWords[word];
+    if (number == null || people != null) return null;
+    people = number;
+  }
+  // "2000" is a budget
+  return people != null && people >= 1 && people <= maxPeople ? people : null;
 }
 
 const _dealWords = {
@@ -232,11 +261,7 @@ ChatFilters addNamedPlaces(
 /// A restaurant can have the name "FOUR". In "karahi for four" the word is a
 /// number, and in "burger from four" it is the restaurant.
 bool _isNumber(List<String> words, int index, int people) {
-  const numbers = {
-    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', //
-    'ten',
-  };
-  if (!numbers.contains(words[index])) return false;
+  if (!_numberWords.containsKey(words[index])) return false;
   final before = index == 0 ? '' : words[index - 1];
   if (const {'from', 'at', 'does', 'is'}.contains(before)) return false;
   return before == 'for' || people > 0;
@@ -305,8 +330,8 @@ class ChatResult {
 
   final ChatResultType type;
   final ChatFilters filters;
-  final List<BudgetPlan> meals; // open places first, then the cheapest
-  final List<DishMatch> dishes; // in the same order as meals
+  final List<BudgetPlan> meals; // open ones first, then closest to the budget
+  final List<DishMatch> dishes; // open places first, then the cheapest
   final BudgetPlan? lowestPlan; // only for overBudget
   final List<Restaurant> places; // open ones first
   final int totalFound; // can be more than the cards
@@ -321,6 +346,15 @@ class ChatResult {
   /// True when the restaurant that the user named does not have the dish. We
   /// show the restaurant, and the text says that the dish is not there.
   final bool isDishMissing;
+
+  /// True for "fast food under 3000". We cannot plan a meal without the number
+  /// of people, so we show places and ask for it.
+  bool get asksForPeople =>
+      type == ChatResultType.places &&
+      filters.budget > 0 &&
+      filters.people == 0 &&
+      !noMealNow &&
+      !isDishMissing;
 
   /// The facts for the AI. It may use only these in its reply. Null when the
   /// app has its own fixed text, so we save a request to the AI.
@@ -343,7 +377,8 @@ class ChatResult {
     // The AI once called a dish price the "lowest budget" here
     // The app counts the dishes itself. The AI named only one of them.
     ChatResultType.dishes => null,
-    ChatResultType.places when noMealNow || isDishMissing => null,
+    ChatResultType.places when noMealNow || isDishMissing || asksForPeople =>
+      null,
     ChatResultType.unknownArea => {
       'found': 'nothing',
       'reason': 'SmartBite has no restaurants in this area yet',
@@ -533,6 +568,15 @@ ChatResult _search(
         totalFound: matches.length,
       );
     }
+    final places = _placesWithin(nearby, filters, now);
+    if (places.isNotEmpty) {
+      return ChatResult(
+        ChatResultType.places,
+        filters,
+        places: places.take(ChatResult.maxCards).toList(),
+        totalFound: places.length,
+      );
+    }
   }
 
   if (filters.budget > 0) {
@@ -583,6 +627,32 @@ ChatResult _search(
     totalFound: found.length,
     noMealNow: filters.budget > 0,
   );
+}
+
+/// For a budget without a dish and without a number of people: the restaurants
+/// where a typical dish is within the budget. Open places come first, and then
+/// the one that is closest to the budget.
+List<Restaurant> _placesWithin(
+  List<Restaurant> restaurants,
+  ChatFilters filters,
+  DateTime now,
+) {
+  final wantsKitchen = isKitchen(filters.search, restaurants);
+  if (filters.search.isNotEmpty && !wantsKitchen) return [];
+  final found = [
+    for (final place in RestaurantFilter(
+      categories: {?filters.category},
+      onlyWithDeals: filters.wantsDeals,
+    ).apply(restaurants, now))
+      if (!wantsKitchen || hasKitchen(place, filters.search))
+        if (place.typicalPrice case final price? when price <= filters.budget)
+          (place: place, price: price),
+  ]..sort((a, b) => b.price.compareTo(a.price));
+  return [
+    for (final isClosed in [false, true])
+      for (final (:place, price: _) in found)
+        if (place.isClosedForNowAt(now) == isClosed) place,
+  ];
 }
 
 /// The restaurants that have the dish within the budget. Open places come

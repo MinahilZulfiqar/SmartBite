@@ -121,16 +121,16 @@ void main() {
       final result = ask(const ChatFilters(people: 4, budget: 3000));
       expect(result.type, ChatResultType.meals);
       expect(mealsOf(result), [
-        'Burger Adda: 4 Broast', // no money left for 4 fries
-        'Chai Cafe: 4 Sandwich',
-        'Lahori Dera: 2 Seekh Kabab, 4 Naan, 4 Lassi',
+        'Burger Adda: 4 Zinger Burger', // 2,400, no money left for fries
+        'Lahori Dera: 4 Biryani, 4 Naan', // 2,280
+        'Chai Cafe: 4 Sandwich', // 2,800 leaves no money for the tax
       ]);
       expect(result.meals.every((meal) => meal.total <= 3000), isTrue);
     });
 
     test('A dish: the meal is built around it', () {
       final result = ask(
-        const ChatFilters(search: 'karahi', people: 4, budget: 3000),
+        const ChatFilters(search: 'karahi', people: 4, budget: 3200),
       );
       // Not the cheaper kabab, and not the dish without a course
       expect(mealsOf(result), ['Lahori Dera: 1 Chicken Karahi, 4 Naan']);
@@ -138,7 +138,7 @@ void main() {
 
     test('A section counts too', () {
       final result = ask(
-        const ChatFilters(search: 'bbq', people: 2, budget: 1000),
+        const ChatFilters(search: 'bbq', people: 2, budget: 1200),
       );
       expect(mealsOf(result), ['Lahori Dera: 1 Seekh Kabab, 2 Naan']);
     });
@@ -167,12 +167,12 @@ void main() {
 
     test('Similar words, only when nothing has the exact word', () {
       final result = ask(
-        const ChatFilters(search: 'kebab', people: 2, budget: 1000),
+        const ChatFilters(search: 'kebab', people: 2, budget: 1200),
       );
       expect(mealsOf(result), ['Lahori Dera: 1 Seekh Kabab, 2 Naan']);
     });
 
-    test('No number of people means one person', () {
+    test('Too little for a typical dish: a meal for one person', () {
       final result = ask(
         const ChatFilters(category: Category.desi, budget: 500),
       );
@@ -288,7 +288,7 @@ void main() {
 
   test('The facts for the AI are small, real and marked', () {
     final meal = ask(
-      const ChatFilters(search: 'karahi', people: 4, budget: 3000),
+      const ChatFilters(search: 'karahi', people: 4, budget: 3200),
     ).factsForAi(now)!;
     expect((meal['meals'] as List).single, {
       'restaurant': 'Lahori Dera',
@@ -297,7 +297,7 @@ void main() {
       'main_dish_price': 2300,
       'total_with_other_dishes_and_drinks': 2660,
       'per_person': 665,
-      'money_left': 340,
+      'money_left': 540,
       'all_prices_verified': false,
     });
 
@@ -343,16 +343,76 @@ void main() {
       expect(result.factsForAi(now), isNull); // the app's own text
     });
 
-    test('With a number of people, or without a dish, it is a meal', () {
-      for (final filters in const [
-        ChatFilters(search: 'burger', people: 1, budget: 1500),
-        ChatFilters(budget: 1500),
-      ]) {
-        expect(ask(filters, [grub]).type, ChatResultType.meals);
-      }
+    test('With a number of people it is a meal', () {
+      const filters = ChatFilters(search: 'burger', people: 1, budget: 1500);
+      expect(ask(filters, [grub]).type, ChatResultType.meals);
+    });
+
+    test('Without a dish: places, and a question for how many people', () {
+      // Typical dishes: Dera 800, Adda 500, Cafe 700
+      final result = ask(const ChatFilters(budget: 750));
+      expect(placesOf(result), ['Chai Cafe', 'Burger Adda']);
+      expect(result.asksForPeople, isTrue);
+      expect(result.factsForAi(now), isNull); // the app's own text
+
+      final desi = ask(
+        const ChatFilters(category: Category.desi, budget: 3000),
+      );
+      expect(placesOf(desi), ['Lahori Dera']);
       // "Italian" is no dish
-      const italian = ChatFilters(search: 'italian', budget: 1500);
-      expect(ask(italian).type, ChatResultType.meals);
+      final italian = ask(const ChatFilters(search: 'italian', budget: 1500));
+      expect(placesOf(italian), ['Chai Cafe']);
+      expect(italian.asksForPeople, isTrue);
+
+      final answer = ask(desi.filters.withPeople(4));
+      expect(answer.asksForPeople, isFalse);
+      expect(answer.type, ChatResultType.meals);
+      expect(answer.meals.single.request.people, 4);
+      expect(answer.meals.single.request.budget, 3000);
+    });
+
+    test('Closed places come last there too', () {
+      final result = ask(const ChatFilters(budget: 1000), [
+        place('Closed', [dish('Burger', 900)], hours: morning),
+        place('Low', [dish('Burger', 300)]),
+        place('High', [dish('Burger', 800)]),
+      ]);
+      expect(placesOf(result), ['High', 'Low', 'Closed']);
+    });
+
+    test('Reads the answer to "For how many people?"', () {
+      for (final message in [
+        '4',
+        'four',
+        '4 people',
+        'for 4 people',
+        'and for 4 people?',
+        'We are four.',
+        'hum 4 log hain',
+      ]) {
+        expect(peopleIn(message), 4, reason: message);
+      }
+      for (final message in [
+        '',
+        'people',
+        '0',
+        '2000',
+        'under 40',
+        'me and 3 friends',
+        'karahi for 4',
+        '4 or 5 people',
+      ]) {
+        expect(peopleIn(message), isNull, reason: message);
+      }
+    });
+
+    test('A cuisine without such a dish gives no meal', () {
+      final wings = place('FOUR', [dish('Wings', 500)], cuisines: ['Pizza']);
+      final result = ask(
+        const ChatFilters(search: 'pizza', people: 2, budget: 3000),
+        [wings],
+      );
+      expect(result.meals, isEmpty);
     });
 
     test('Open first, then the cheapest, and at most three places', () {
@@ -419,8 +479,8 @@ void main() {
     test('Only that restaurant, and the price of the dish itself', () {
       final result = ask(
         named(
-          'Burger for 1 from grub shack under 1500',
-          const ChatFilters(search: 'burger', people: 1, budget: 1500),
+          'Burger for 1 from grub shack under 1800',
+          const ChatFilters(search: 'burger', people: 1, budget: 1800),
         ),
         places,
       );
@@ -499,10 +559,10 @@ void main() {
           const ChatFilters(
             area: 'Fort Road',
             people: 2,
-            budget: 3000,
+            budget: 3600,
             isFollowUp: true,
           ),
-          const ChatFilters(area: 'Fort Road', people: 2, budget: 3000),
+          const ChatFilters(area: 'Fort Road', people: 2, budget: 3600),
         ),
         places,
       );
@@ -600,8 +660,8 @@ void main() {
 
     test('A kitchen: a real meal, not only the bread', () {
       final filters = fix(
-        'arabic food for 2 under 5000',
-        const ChatFilters(search: 'arabic food', people: 2, budget: 5000),
+        'arabic food for 2 under 5500',
+        const ChatFilters(search: 'arabic food', people: 2, budget: 5500),
       );
       expect(mealsOf(ask(filters, places)), [
         'Hungry Habibi: 2 Chicken Mandi, 2 Arabic bread',

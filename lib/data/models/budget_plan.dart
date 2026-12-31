@@ -10,8 +10,13 @@ import 'restaurant.dart';
 //    category or area. Closed for the night is fine, but open places come first.
 // 2. Find the cheapest main dishes that are enough for everyone.
 //    If they cost more than the budget, the restaurant does not fit.
-// 3. Money left? Add the cheapest sides, but only if there is enough for
-//    everyone. Then do the same with drinks.
+// 3. Look for a meal closer to the budget: the main dish with the highest
+//    price that still leaves money for sides and drinks. We aim for 80% of the
+//    budget, because tax (about 16%) and delivery come on top.
+// 4. Add the cheapest sides, but only if there is enough for everyone. Then do
+//    the same with drinks. The meal may cost 85% of the budget at most.
+// The meal that is closest to the budget comes first. When even the cheapest
+// mains cost more than 85%, the restaurant is still shown, after the others.
 //
 // The chatbot can also ask for a dish, such as "karahi". Then only dishes that
 // match it can be the main dish. If it is no main dish, such as "coffee", the
@@ -32,6 +37,14 @@ class BudgetRequest {
   final Category? category;
   final String? area;
   final String dish; // empty = any dish
+
+  /// We choose main dishes for 80% of the budget, because tax (about 16%) and
+  /// delivery come on top.
+  int get goal => budget * 80 ~/ 100;
+
+  /// Sides and drinks may go a little over the goal, or a karahi would lose its
+  /// naan for a few rupees. With 16% tax, 85% is still within the budget.
+  int get limit => budget * 85 ~/ 100;
 }
 
 /// One dish in a suggestion, for example 2 x Chicken Karahi.
@@ -59,6 +72,13 @@ class BudgetPlan {
   int get total => _totalOf(lines);
   int get moneyLeft => request.budget - total;
 
+  /// True when there is enough money left for the tax.
+  bool get hasMoneyForTax => total <= request.limit;
+
+  /// True when the meal needs less than half of the budget. Then the card says
+  /// so, because a lot of money left can look like a mistake.
+  bool get isFarBelowBudget => total * 2 < request.budget;
+
   /// Rounded up, so everyone together always pays enough.
   int get perPerson => (total / request.people).ceil();
 
@@ -71,7 +91,7 @@ class BudgetResult {
   const BudgetResult({required this.plans, this.lowestPlan});
 
   /// One meal for each restaurant that fits. Open places come first, and then
-  /// the cheapest one.
+  /// the meals that leave money for the tax, with the highest total first.
   final List<BudgetPlan> plans;
 
   /// The cheapest meal of all, also when it is over the budget. Its total is
@@ -102,7 +122,7 @@ BudgetResult suggestMeals(
 
   for (final restaurant in restaurants) {
     if (!_matches(restaurant, request)) continue;
-    if (wantsKitchen && !_hasKitchen(restaurant, request.dish)) continue;
+    if (wantsKitchen && !hasKitchen(restaurant, request.dish)) continue;
     final wanted = _wantedDishes(
       restaurant,
       wantsKitchen ? '' : request.dish, // every dish there is fine
@@ -122,14 +142,26 @@ BudgetResult suggestMeals(
     final onlyMains = plan(mains);
     if (lowest == null || onlyMains.total < lowest.total) lowest = onlyMains;
     if (onlyMains.moneyLeft >= 0) {
-      plans.add(plan(isMeal ? _addExtras(mains, restaurant, request) : mains));
+      final meal = isMeal
+          ? _addExtras(
+              _mainsNearBudget(mains, mainDishes, restaurant, request),
+              restaurant,
+              request,
+            )
+          : mains;
+      plans.add(plan(meal));
     }
   }
   int closedLast(BudgetPlan plan) =>
       plan.restaurant.isClosedForNowAt(now) ? 1 : 0;
   plans.sort((a, b) {
     final byOpen = closedLast(a).compareTo(closedLast(b));
-    return byOpen != 0 ? byOpen : a.total.compareTo(b.total);
+    if (byOpen != 0) return byOpen;
+    if (a.hasMoneyForTax != b.hasMoneyForTax) return a.hasMoneyForTax ? -1 : 1;
+    // Closest to the goal first
+    return a.hasMoneyForTax
+        ? b.total.compareTo(a.total)
+        : a.total.compareTo(b.total);
   });
   return BudgetResult(plans: plans, lowestPlan: lowest);
 }
@@ -152,10 +184,10 @@ const _kitchens = {
 /// "arabic food" we want a real meal there, and not only an "Arabic bread".
 bool isKitchen(String wish, List<Restaurant> restaurants) =>
     _kitchens.contains(searchWordsOf(wish).join(' ')) &&
-    restaurants.any((restaurant) => _hasKitchen(restaurant, wish));
+    restaurants.any((restaurant) => hasKitchen(restaurant, wish));
 
 /// The first five letters are enough, so "arabic" finds "Arabian".
-bool _hasKitchen(Restaurant restaurant, String wish) {
+bool hasKitchen(Restaurant restaurant, String wish) {
   final word = searchWordsOf(wish).join(' ');
   final start = word.length > 5 ? word.substring(0, 5) : word;
   return hasWord(wordsOf(restaurant.cuisines.join(' ')), start);
@@ -173,10 +205,9 @@ List<MenuItem> _wantedDishes(
       if (dish.course != null) dish,
   ];
   if (wish.isEmpty) return dishes;
-  final named = dishesNamed(dishes, wish, allowSimilar: allowSimilar);
-  if (named.isNotEmpty) return named;
-  // "Italian" is no dish, but every dish of an Italian restaurant is fine
-  return matchesSearch(wish, restaurant.cuisines.join(' ')) ? dishes : [];
+  // Only real dishes. A place with the cuisine "Pizza" but no pizza on its menu
+  // would suggest wings to someone who wants pizza.
+  return dishesNamed(dishes, wish, allowSimilar: allowSimilar);
 }
 
 /// The [dishes] that match a wish, such as "burger". The chatbot also uses it.
@@ -205,6 +236,56 @@ List<MenuItem> _ofCourse(Iterable<MenuItem> dishes, Course course) => [
     if (dish.course == course) dish,
 ];
 
+/// The main dishes that bring the meal close to the budget, or the [cheapest]
+/// ones when nothing else fits.
+List<BudgetLine> _mainsNearBudget(
+  List<BudgetLine> cheapest,
+  List<MenuItem> mainDishes,
+  Restaurant restaurant,
+  BudgetRequest request,
+) {
+  final people = request.people;
+  // All portions of one dish together, so 4 people get one large pizza and not
+  // four small ones that cost more
+  final portions = <String, List<MenuItem>>{};
+  for (final dish in mainDishes) {
+    portions.putIfAbsent(_nameWithoutSize(dish), () => []).add(dish);
+  }
+  final choices = [
+    cheapest,
+    for (final dishes in portions.values)
+      // No large pizza for one person
+      if (dishes.any((dish) => dish.serves <= people))
+        ?_cheapestFor(people, dishes),
+  ];
+
+  int costOf(Course course) => _totalOf(
+    _cheapestFor(people, _ofCourse(restaurant.availableItems, course)) ?? [],
+  );
+  final sides = costOf(Course.side);
+  final drinks = costOf(Course.drink);
+
+  // First keep money for sides and drinks, then for one of them
+  for (final extras in [sides + drinks, sides, drinks, 0]) {
+    final fitting = [
+      for (final choice in choices)
+        if (_totalOf(choice) + extras <= request.goal) choice,
+    ];
+    if (fitting.isNotEmpty) {
+      return fitting.reduce((a, b) => _totalOf(b) > _totalOf(a) ? b : a);
+    }
+  }
+  return cheapest;
+}
+
+/// "Tikka Pizza (Large)" and "Tikka Pizza (Small)" are the same dish. The
+/// section counts too, because a menu can have two kinds of Chicken Karahi.
+String _nameWithoutSize(MenuItem dish) {
+  const sizes = {'half', 'full', 'small', 'medium', 'large'};
+  final name = wordsOf(dish.name).where((word) => !sizes.contains(word));
+  return '${dish.section}: ${name.join(' ')}';
+}
+
 /// The mains, plus sides and drinks as long as the money is enough.
 List<BudgetLine> _addExtras(
   List<BudgetLine> mains,
@@ -217,8 +298,7 @@ List<BudgetLine> _addExtras(
       request.people,
       _ofCourse(restaurant.availableItems, course),
     );
-    if (extras != null &&
-        _totalOf(lines) + _totalOf(extras) <= request.budget) {
+    if (extras != null && _totalOf(lines) + _totalOf(extras) <= request.limit) {
       lines.addAll(extras);
     }
   }

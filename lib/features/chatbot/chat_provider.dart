@@ -92,18 +92,11 @@ class ChatNotifier extends Notifier<ChatState> {
     final now = DateTime.now();
     try {
       final restaurants = await _loadRestaurants();
-      final understood = await chat.understand(
-        message,
-        areas: {for (final place in restaurants) place.area}.toList(),
-        earlier: _earlier,
-      );
-      final filters = addNamedPlaces(
-        completeFilters(understood, message, restaurants, earlier: _earlier),
-        message,
+      result = searchForChat(
         restaurants,
-        earlier: _earlier,
+        await _understand(message, restaurants),
+        now,
       );
-      result = searchForChat(restaurants, filters, now);
     } catch (error) {
       debugPrint('Chat failed: $error');
       return ChatMessage.error(
@@ -126,6 +119,32 @@ class ChatNotifier extends Notifier<ChatState> {
       debugPrint('Chat reply failed: $error');
       return ChatMessage.answer(ownReply(result), result);
     }
+  }
+
+  Future<ChatFilters> _understand(
+    String message,
+    List<Restaurant> restaurants,
+  ) async {
+    final earlier = _earlier;
+    // "4 people" after a question with a budget: the same question for 4
+    if (earlier != null && earlier.budget > 0) {
+      if (peopleIn(message) case final people?) {
+        return earlier.withPeople(people);
+      }
+    }
+    final understood = await ref
+        .read(chatRepositoryProvider)
+        .understand(
+          message,
+          areas: {for (final place in restaurants) place.area}.toList(),
+          earlier: earlier,
+        );
+    return addNamedPlaces(
+      completeFilters(understood, message, restaurants, earlier: earlier),
+      message,
+      restaurants,
+      earlier: earlier,
+    );
   }
 
   Future<List<Restaurant>> _loadRestaurants() {
@@ -169,6 +188,10 @@ String ownReply(ChatResult result) {
           'open the full menu there.',
     ChatResultType.places when result.noMealNow =>
       'These places match, but I could not plan a meal for your budget.',
+    ChatResultType.places when result.asksForPeople =>
+      'At these places a typical dish is within '
+          '${formatRupees(filters.budget)}. For how many people is it? Then I '
+          'can plan a meal close to your budget.',
     ChatResultType.places => 'Here is what I found.',
   };
 }

@@ -150,7 +150,7 @@ void main() {
     await openChat(tester);
     await ask(tester, 'karahi for 4');
     await ask(tester, 'thanks');
-    await ask(tester, 'and for 5 people?');
+    await ask(tester, 'and in Gulberg?');
     expect(chat.earlier.first, isNull);
     expect(chat.earlier[1]!.search, 'karahi');
     expect(chat.earlier[2]!.search, 'karahi');
@@ -220,13 +220,15 @@ void main() {
         const ChatFilters(category: Category.desi, budget: 3000);
     await openChat(tester);
     await ask(tester, 'desi under 3000');
-    expect(find.text('For 1 person within Rs. 3,000'), findsOneWidget);
-    expect(find.textContaining('More people?'), findsOneWidget);
+    expect(find.textContaining('For how many people is it?'), findsOneWidget);
+    expect(find.byType(RestaurantCard), findsOneWidget);
+    expect(chat.facts, isEmpty); // the app's own text
 
-    chat.onUnderstand = (_) async => karahi;
-    await ask(tester, 'for 4 people');
+    // The app reads the answer itself and keeps the rest of the question
+    await ask(tester, '4 people');
+    expect(chat.messages, ['desi under 3000']);
     expect(find.text('For 4 people within Rs. 3,000'), findsOneWidget);
-    expect(find.textContaining('More people?'), findsOneWidget); // the old one
+    expect(find.byType(BudgetPlanCard), findsOneWidget);
   });
 
   testWidgets('Closed for the night: a meal and when it opens', (tester) async {

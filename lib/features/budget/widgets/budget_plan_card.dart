@@ -38,6 +38,12 @@ class BudgetPlanCard extends StatelessWidget {
               _AmountRow('Total', plan.total, isMain: true),
               _AmountRow('Per person', plan.perPerson),
               _AmountRow('Money left', plan.moneyLeft),
+              if (plan.isFarBelowBudget)
+                Text(
+                  'Your budget is more than enough for '
+                  '${peopleText(plan.request.people)} here.',
+                  style: text.bodySmall,
+                ),
               if (plan.hasUncheckedPrices(now))
                 Text(
                   'Some prices are not verified, so the real total can be '

@@ -85,10 +85,14 @@ Our own reviews and ratings, in-app ordering, payments, delivery tracking, table
 
 **Budget suggestions**
 - The rules are plain code in `lib/data/models/budget_plan.dart`, not AI. The chatbot must use the same function.
-- For each restaurant: the cheapest main dishes that serve everyone, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- For each restaurant: one meal close to the budget. The main dish with the highest price that serves everyone and still leaves money for sides and drinks, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
+- Aim for 80% of the budget, because tax (about 16%) and delivery come on top. Sides and drinks can bring it to 85% at most. If even the cheapest mains cost more than that, but not more than the budget, the restaurant is still shown, after the others.
+- Compare all portions of a dish, so 4 people get one large pizza and not four small ones that cost more. No dish that is only for more people than the group, unless it is the cheapest choice.
+- The meal closest to the budget comes first. Never call it the "best" meal, because a higher price is not better food.
 - Open places come first. Places that are only closed for the night are included, with "Closed now • opens 11:00 AM". Skip only places that are temporarily or permanently closed.
-- The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish.
+- The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish. Only real dishes count, not the cuisines of a restaurant.
 - In the chatbot, a dish and a budget without a number of people, such as "burger under 1500", gives a list of matching dishes instead of a meal: at most three restaurants and three dishes each, the cheapest first.
+- In the chatbot, a budget without a dish and without a number of people, such as "fast food under 3000", shows places where the typical dish is within the budget, and asks for how many people. An answer such as "4 people" keeps the rest of the question.
 - Never go over the budget. Skip dishes that are not available or have no course. If nothing fits, show the lowest budget that works.
 
 **Chatbot**
@@ -219,8 +223,9 @@ Apply each one when we build that screen, not before.
   - The choices are forgotten when the app closes.
 - Budget suggestions (built, it has no mockup):
   - Opens from the "Eat within your budget" card on Home, under the AI banner.
-  - One meal for each restaurant, the cheapest first. Only prices that are not verified have a label.
+  - One meal for each restaurant, the one closest to the budget first. Only prices that are not verified have a label.
   - Deals, tax and delivery are not counted, and the page says so.
+  - When a meal needs less than half of the budget, the card says "Your budget is more than enough for 2 people here." We do not add food only to use the money.
 - AI Assistant (built):
   - The same light top as Explore and Compare instead of the purple block.
   - No "Online • Database connected", because we do not measure it. No history button: the chat is forgotten when the app closes, and after a login or logout. A "New chat" button is there instead.
