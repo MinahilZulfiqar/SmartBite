@@ -21,6 +21,10 @@ import 'restaurant.dart';
 // The chatbot can also ask for a dish, such as "karahi". Then only dishes that
 // match it can be the main dish. If it is no main dish, such as "coffee", the
 // suggestion has only that.
+//
+// For the category Coffee Shops, a place with only drinks suggests drinks, also
+// close to 80% of the budget. Without that category it is skipped, because
+// coffee is no dinner.
 
 /// What the user asks for. Null means "any".
 class BudgetRequest {
@@ -130,10 +134,17 @@ BudgetResult suggestMeals(
     );
     final mainDishes = _ofCourse(wanted, Course.main);
     final isMeal = mainDishes.isNotEmpty;
-    // Without a wished dish we need a main dish. A place with only drinks is
-    // no place for dinner.
-    if (!isMeal && request.dish.isEmpty) continue;
-    final mains = _cheapestFor(request.people, isMeal ? mainDishes : wanted);
+    final List<MenuItem> choices;
+    if (isMeal) {
+      choices = mainDishes;
+    } else if (request.dish.isNotEmpty) {
+      choices = wanted; // for example "coffee"
+    } else if (request.category == Category.coffeeShop) {
+      choices = _ofCourse(wanted, Course.drink);
+    } else {
+      continue; // a place with only drinks is no place for dinner
+    }
+    final mains = _cheapestFor(request.people, choices);
     if (mains == null) continue; // it does not have the dish
 
     BudgetPlan plan(List<BudgetLine> lines) =>
@@ -142,14 +153,17 @@ BudgetResult suggestMeals(
     final onlyMains = plan(mains);
     if (lowest == null || onlyMains.total < lowest.total) lowest = onlyMains;
     if (onlyMains.moneyLeft >= 0) {
+      final isCafe = restaurant.category == Category.coffeeShop;
       final meal = isMeal
           ? _addExtras(
-              _mainsNearBudget(mains, mainDishes, restaurant, request),
+              _mainsNearBudget(mains, choices, restaurant, request),
               restaurant,
               request,
             )
+          : isCafe
+          ? _closestToGoal(_choicesFor(mains, choices, request), request)
           : mains;
-      plans.add(plan(meal));
+      plans.add(plan(meal ?? mains));
     }
   }
   int closedLast(BudgetPlan plan) =>
@@ -245,19 +259,7 @@ List<BudgetLine> _mainsNearBudget(
   BudgetRequest request,
 ) {
   final people = request.people;
-  // All portions of one dish together, so 4 people get one large pizza and not
-  // four small ones that cost more
-  final portions = <String, List<MenuItem>>{};
-  for (final dish in mainDishes) {
-    portions.putIfAbsent(_nameWithoutSize(dish), () => []).add(dish);
-  }
-  final choices = [
-    cheapest,
-    for (final dishes in portions.values)
-      // No large pizza for one person
-      if (dishes.any((dish) => dish.serves <= people))
-        ?_cheapestFor(people, dishes),
-  ];
+  final choices = _choicesFor(cheapest, mainDishes, request);
 
   int costOf(Course course) => _totalOf(
     _cheapestFor(people, _ofCourse(restaurant.availableItems, course)) ?? [],
@@ -267,15 +269,46 @@ List<BudgetLine> _mainsNearBudget(
 
   // First keep money for sides and drinks, then for one of them
   for (final extras in [sides + drinks, sides, drinks, 0]) {
-    final fitting = [
-      for (final choice in choices)
-        if (_totalOf(choice) + extras <= request.goal) choice,
-    ];
-    if (fitting.isNotEmpty) {
-      return fitting.reduce((a, b) => _totalOf(b) > _totalOf(a) ? b : a);
-    }
+    final closest = _closestToGoal(choices, request, extras: extras);
+    if (closest != null) return closest;
   }
   return cheapest;
+}
+
+/// The [cheapest] choice, and one choice for each of these [dishes].
+List<List<BudgetLine>> _choicesFor(
+  List<BudgetLine> cheapest,
+  List<MenuItem> dishes,
+  BudgetRequest request,
+) {
+  // All portions of one dish together, so 4 people get one large pizza and not
+  // four small ones that cost more
+  final portions = <String, List<MenuItem>>{};
+  for (final dish in dishes) {
+    portions.putIfAbsent(_nameWithoutSize(dish), () => []).add(dish);
+  }
+  return [
+    cheapest,
+    for (final sizes in portions.values)
+      // No large pizza for one person
+      if (sizes.any((dish) => dish.serves <= request.people))
+        ?_cheapestFor(request.people, sizes),
+  ];
+}
+
+/// The choice with the highest price that is within 80% of the budget and still
+/// leaves money for the [extras]. Null when there is none.
+List<BudgetLine>? _closestToGoal(
+  List<List<BudgetLine>> choices,
+  BudgetRequest request, {
+  int extras = 0,
+}) {
+  final fitting = [
+    for (final choice in choices)
+      if (_totalOf(choice) + extras <= request.goal) choice,
+  ];
+  if (fitting.isEmpty) return null;
+  return fitting.reduce((a, b) => _totalOf(b) > _totalOf(a) ? b : a);
 }
 
 /// "Tikka Pizza (Large)" and "Tikka Pizza (Small)" are the same dish. The

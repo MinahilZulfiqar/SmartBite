@@ -22,8 +22,8 @@ Updated 1 January 2027. Keep this file under 60 lines. Finished details go at th
 - Dish search is built: the "Dishes" tab in Explore lists a dish from every restaurant, the cheapest first. Minahil checked it on the phone.
 - The free Groq account can use this model: 100 requests a day, 8,000 tokens a minute. One menu page of 8 dishes used about 2,300 tokens, and all 8 were correct.
 - Nine real restaurants are published, and no sample ones. The real chatbot was asked about them and its mistakes are fixed: "for four people" opened the restaurant FOUR, the backup AI forgot words such as "breakfast" or added an area, "arabic food" gave only bread, and deals were ignored. The repairs are in `completeFilters` (`chat_search.dart`). `supabase/fix_menu_data.sql` corrected the menu data and was run once.
-- Budget suggestions and the chatbot now suggest a meal for about 80% of the budget (85% at most with sides and drinks), because tax is about 16%. Before, it was always the cheapest meal. "Fast food under 3000" shows places and asks for how many people. To check on the phone.
-- `flutter analyze` shows no issues and all 382 app tests pass. The 31 function tests passed after the last function change.
+- Budget suggestions and the chatbot now suggest a meal for about 80% of the budget (85% at most with sides and drinks), because tax is about 16%. Before, it was always the cheapest meal. "Fast food under 3000" shows places and asks for how many people. For Coffee Shops, a place with only drinks suggests drinks. To check on the phone.
+- `flutter analyze` shows no issues and all 383 app tests pass. The 31 function tests passed after the last function change.
 - The newest chat function is live on Supabase. It shares its AI code with `scan-menu`, so deploy both after a change in `_shared`.
 
 ## Next step

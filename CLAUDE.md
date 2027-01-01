@@ -88,6 +88,7 @@ Our own reviews and ratings, in-app ordering, payments, delivery tracking, table
 - For each restaurant: one meal close to the budget. The main dish with the highest price that serves everyone and still leaves money for sides and drinks, then the cheapest sides, then drinks. Sides and drinks are added only when there is enough money for everyone to get one.
 - Aim for 80% of the budget, because tax (about 16%) and delivery come on top. Sides and drinks can bring it to 85% at most. If even the cheapest mains cost more than that, but not more than the budget, the restaurant is still shown, after the others.
 - Compare all portions of a dish, so 4 people get one large pizza and not four small ones that cost more. No dish that is only for more people than the group, unless it is the cheapest choice.
+- For the category Coffee Shops, a place with only drinks suggests drinks, also close to 80% of the budget. Without that category it is skipped, because coffee is not dinner.
 - The meal closest to the budget comes first. Never call it the "best" meal, because a higher price is not better food.
 - Open places come first. Places that are only closed for the night are included, with "Closed now • opens 11:00 AM". Skip only places that are temporarily or permanently closed.
 - The chatbot can ask for a dish, such as karahi. Then the meal is built around that dish. Only real dishes count, not the cuisines of a restaurant.

@@ -269,6 +269,34 @@ void main() {
       );
     });
 
+    test('Only drinks: suggested for Coffee Shops, never for dinner', () {
+      final bar = place('Coffee Bar', [
+        dish('Espresso', 400, course: Course.drink),
+        dish('Latte', 750, course: Course.drink),
+        dish('Mocha', 1100, course: Course.drink),
+        dish('Brownie', 300, course: Course.dessert),
+      ], category: Category.coffeeShop);
+
+      expect(suggest([bar], 2000, 2).plans, isEmpty);
+      // 2 x Latte is the closest to 80% of 2,000
+      final result = suggest([bar], 2000, 2, category: Category.coffeeShop);
+      expect(result.plans.single.total, 1500);
+      expect(result.plans.single.lines.single.item.name, 'Latte');
+
+      // The same when the chatbot asks for the dish
+      final latte = suggestMeals(
+        [bar],
+        const BudgetRequest(budget: 2500, people: 2, dish: 'latte'),
+        now,
+      );
+      expect(latte.plans.single.total, 1500);
+
+      // Too little money for 2 people
+      final low = suggest([bar], 500, 2, category: Category.coffeeShop);
+      expect(low.plans, isEmpty);
+      expect(low.lowestPlan!.total, 800);
+    });
+
     test('Nothing fits: gives the lowest budget, and that budget works', () {
       final result = suggest([cafe, dera], 900, 2);
       expect(result.plans, isEmpty);
